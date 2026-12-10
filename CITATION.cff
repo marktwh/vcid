@@ -3,6 +3,7 @@ title: vcid — deterministic ids for canonical paired repeat vectors
 message: If you use this software, please cite it as below.
 authors:
   - name: marktwh
+license: MIT
 repository-code: https://github.com/marktwh/vcid
 abstract: >-
   Exact-match, maximal tandem-repeat scan of GRCh38.p14 with
