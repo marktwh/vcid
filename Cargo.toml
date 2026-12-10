@@ -1,0 +1,14 @@
+[package]
+name = "vcid"
+version = "0.1.0"
+edition = "2021"
+description = "Generation and verification of paired circular repeat vectors (primitive DNA words up to rotation and reverse-complementation), with closed-form count checks."
+
+# Zero external dependencies, deliberately: the whole crate is std-only so
+# it builds offline and is trivially auditable. Tests use the built-in
+# harness; the brute-force oracle lives in src/brute.rs.
+
+[profile.release]
+# The generator is recursion-heavy with small frames; leave default opts on
+# (opt-level 3) but keep debug symbols for cheap perf profiling later.
+debug = true

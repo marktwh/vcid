@@ -1,0 +1,21 @@
+# Generated data (15 GB; several files exceed GitHub's 100 MB hard limit).
+# Reproducible from the FASTA/GTF inputs — see README.
+/out/
+
+# Build artefacts
+/target/
+
+# Scratch space used by oracle/regression runs (TMPDIR)
+/scratch/
+
+# Run logs from genome passes and builds
+*.log
+build_err.txt
+test_err.txt
+
+# Secrets only ever live here (none expected; defensive)
+.env
+
+# Session chat transcript: local record only — do NOT commit or push
+# (plan decision D6, PLANS/github-push-plan.md).
+/PLANS/github-push-plan-transcript-2026-12-08.md
