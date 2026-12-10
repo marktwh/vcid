@@ -289,3 +289,13 @@ are regenerated, not translated: `--table 8 > lookup_table_v2.csv`.
 The scanner's integration gates (u32 id fields for the tract struct,
 classifier switch to `orbit_key` + `id_of_word` beyond p = 8) are
 unchanged by this work and still pending a go-ahead.
+
+## Acknowledgments
+
+This codebase was developed in the **Hermes Agent** environment
+(Nous Research), driven by the model **Qwen 3.8 Flash Next Gufo** —
+including the determinism and protocol-B workstreams, the GRCh38.p14
+scan and annotation analyses, and the documents/ set. Design
+decisions, approvals and the scientific direction are the author's;
+the agent executed, verified against independent oracles, and
+recorded every step along the way.

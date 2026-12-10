@@ -15,3 +15,8 @@ keywords:
   - GRCh38
   - deterministic identifiers
   - genomics
+credits:
+  - name: Hermes Agent (Nous Research)
+    type: Other
+  - name: Qwen 3.8 Flash Next Gufo
+    type: Software
