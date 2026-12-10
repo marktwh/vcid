@@ -1491,17 +1491,18 @@ mod tests {
     }
 
     fn read_gz_plain(path: &str) -> String {
-        // Ensure parent dirs exist for sinks created by intersect.
-        let mut buf = Vec::new();
-        let mut r = std::process::Command::new("gzip")
-            .arg("-dc")
-            .arg(path)
-            .stdout(std::process::Stdio::piped())
-            .spawn()
-            .unwrap();
-        let mut out = r.stdout.take().unwrap();
-        std::io::Read::read_to_end(&mut out, &mut buf).unwrap();
-        assert!(r.wait().unwrap().success(), "gzip -dc {path} failed");
-        String::from_utf8(buf).unwrap()
+        // Read a gz output back as text. Was a `gzip -dc` child (which
+        // is exactly the dependency this build removes — no process
+        // spawning anywhere in src/, so the binary runs on a bare
+        // Windows box). Format validity against REAL tools stays
+        // covered where it belongs: the external acceptance gate runs
+        // `gzip -t` / `pigz -dc` on shipped outputs; and these tests
+        // assert intersect BEHAVIOUR, which only needs a decoder.
+        let plain = format!("{path}.dec");
+        crate::gzio::decompress_to_file(std::path::Path::new(path), std::path::Path::new(&plain))
+            .unwrap_or_else(|e| panic!("embedded gunzip of {path} failed: {e}"));
+        let text = std::fs::read_to_string(&plain).unwrap();
+        std::fs::remove_file(&plain).ok();
+        text
     }
 }

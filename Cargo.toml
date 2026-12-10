@@ -4,9 +4,17 @@ version = "0.1.0"
 edition = "2021"
 description = "Generation and verification of paired circular repeat vectors (primitive DNA words up to rotation and reverse-complementation), with closed-form count checks."
 
-# Zero external dependencies, deliberately: the whole crate is std-only so
-# it builds offline and is trivially auditable. Tests use the built-in
-# harness; the brute-force oracle lives in src/brute.rs.
+# Dependencies (Protocol B, approved 2026-12-09 for the embedded-gzip
+# work, PLANS/embedded-gzip-windows.md): pure-Rust only, no C linkage.
+# `flate2` with the explicit `rust_backend` (miniz_oxide) so no zlib is
+# required anywhere, including cross-builds. The determinism guard
+# stands: nothing in these crates touches the id/tract computation —
+# ids remain pure functions of the Vec1 and outputs stay byte-identical
+# at any thread count; compression equivalence is asserted on
+# DECOMPRESSED bytes against the plain pipeline (vcid@2bb37ef is the
+# frozen oracle binary).
+[dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 
 [profile.release]
 # The generator is recursion-heavy with small frames; leave default opts on

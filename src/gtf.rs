@@ -266,7 +266,7 @@ pub(crate) fn parse_attrs(s: &'_ str) -> Attrs<'_> {
 /// reaped after the reader is exhausted — truncation is an error,
 /// never a short file (same contract as `fasta::parse_fasta`).
 /// `pub(crate)` so `derive` and `intersect` share one ladder.
-pub(crate) fn open_text(path: &str) -> io::Result<(BufReader<Box<dyn BufRead>>, Option<std::process::Child>)> {
+pub(crate) fn open_text(path: &str) -> io::Result<(BufReader<Box<dyn BufRead>>, Option<crate::gzio::Decompressor>)> {
     if path.ends_with(".gz") {
         let (child, out) = gzio::spawn_decompress(Path::new(path))?;
         let r: Box<dyn BufRead> = Box::new(BufReader::with_capacity(1 << 20, out));

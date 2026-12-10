@@ -1,0 +1,16 @@
+# Cross-build configuration for the Windows target (phase 4 of
+# PLANS/embedded-gzip-windows.md).
+#
+# The gnu ABI links through the mingw-w64 GCC (installed in the build
+# container; NOT needed on end-user machines — the produced .exe is
+# self-contained apart from the standard Windows DLLs, because the
+# gzip codec is now embedded Rust and we ship the mingw static
+# runtime via crt-static below).
+#
+# crt-static = on: links the C runtime statically so the .exe runs on
+# a bare Windows box with no Visual C++ / msys redist. This matters
+# exactly as much as dropping the gzip child process did: zero
+# external runtime dependencies.
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
+rustflags = ["-C", "target-feature=+crt-static"]
