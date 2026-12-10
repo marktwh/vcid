@@ -1,0 +1,201 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\newcommand{\wq}[1]{``#1''}
+\title{\bfseries Vector, Class, Identity:\\
+Two Manifestos, Three Words\\[4pt]
+\large A vignette on \texttt{vcid} and McKenzie Wark's \emph{A Hacker Manifesto}}
+\author{vcid project --- interlude documents}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Two lexicons}
+
+A repository that names its objects \emph{vectors}, quotients them into
+\emph{classes}, and hands each one an \emph{identity} made of a single
+integer has been reading the wrong theory, or the right one at the wrong
+angle. McKenzie Wark's \emph{A Hacker Manifesto} (Harvard University
+Press, 2004) runs on the same three words, and on a fourth that vcid
+never utters: \emph{property}. The discordance the reader feels is not
+sloppy borrowing --- the two systems use the words in senses that
+converge twice, exactly, and diverge at the point where the mathematics
+refuses to become politics. This vignette walks the three words, marks
+both convergences and the refusal, and closes with the one place where
+law, of all things, drew the line for us.
+
+\section*{Vector}
+
+Wark starts her definition where biology starts it: \emph{in
+epidemiology, a vector is the particular means by which a given pathogen
+travels from one population to another. Water is a vector for cholera,
+bodily fluids for HIV.} By extension, she adds, \emph{a vector may be any
+means by which anything moves} (ch.~Vector; print-edition wording). The molecule
+biologist's \emph{vector} --- the plasmid, the viral capsid, the
+something that carries a sequence into a cell --- is the same word on
+the same metaphor: a carrier.
+
+vcid's vector is not a carrier. A Vec1 is the carried thing: a repeat
+motif stripped of everything accidental about its encounters. Every
+rotational and chiral form in which the pattern can actually be
+encountered on a double strand --- the \emph{2n}-fold encounter
+problem, stated in
+the README as \emph{primitive root $\rightarrow$ least rotation
+$\rightarrow$ lexicographic winner against the reverse-complement side}
+--- is collapsed to one canonical word. So the first contrast is exact
+and directional: for Wark the vector is the channel, and the urgent question is who owns it (\emph{a class of vectoralists, so named
+because they control the vectors along which information is abstracted},
+ch.~Class); for vcid the vector is the cargo, and the
+urgent question is what it \emph{is}, once every accident of direction
+and strand is abstracted away. Wark's vector has masters; vcid's vector
+has normal forms.
+
+And yet Wark cannot keep the two apart either. \emph{The archive is a
+vector through time just as telesthesia is a vector through space}
+(para.~318), and a stock of information --- an archive, a genome --- is
+one of the three aspects over which vectoral power is exercised
+(para.~320). The genome is precisely such an archive: 3.1~billion
+letters held through deep time, and the tandem repeats that vcid scans
+are its least stable, most replicative passages --- information that in
+Wark's own phrasing is \emph{the most easily reproducible object ever
+captured in the abstraction of property} (ch.~Class). A repeat tract is
+a vector that vectoralizes itself, by slippage, with no class in sight.
+
+\section*{Class}
+
+Wark's most quoted move is her claim that the hacker class is
+\emph{a class, but an abstract class. A class that makes abstractions,
+and a class made abstract}. The phrase is metaphorical in her mouth. In
+vcid it is literally true: a class is an equivalence class --- the
+orbit of a primitive word under the rotation and reversal action ---
+and nothing more. There is no biography of membership, no consciousness
+to achieve; there is a quotient and a canonical representative.
+
+But notice what the two systems do at the moment of equivalence. Wark
+describes it as violence: \emph{Property has to expand to contain more
+and more complex forms of difference, and reduce it to equivalence
+\dots\ That difference, which makes a copyright or a patent possible,
+is the work of the hacker class} (ch.~Class). The reduction of
+an ownable sameness is, for her, how dispossession is performed. vcid
+performs the identical operation --- all encounter forms of a pattern
+map to one canonical word; ten spellings collapse to one AAC ---
+entirely voluntarily, and asks nothing of anyone for the privilege.
+This is the first exact convergence, read from opposite moral
+directions: Wark's equivalence is imposed by owners on producers;
+vcid's is chosen by definers for the produced record.
+
+The second convergence is the one Wark would least like. She writes of
+the hacker class coming \emph{bit by bit, aware of itself as such} ---
+class-for-itself in the old vocabulary --- and of the class that
+\emph{produces itself as itself, but not for itself} (ch.~Hacking,
+paras.~[080]--[082]). vcid enacts a purely technical version of the
+same two-step: before naming, the classes are \emph{in themselves}, a
+partition nobody has enumerated; the minting of an id makes each class
+addressable, countable, self-same across every genome that will ever be
+scanned --- the class \emph{for} itself, with the `exemplar' column of
+the annotate table playing the representative-at-the-locus, the delegate.
+A census, though, not a consciousness. Wark's classes know themselves
+in struggle over property; vcid's know themselves in a lookup. The
+mapping is a diagram of what class-self-awareness looks like with the
+struggle subtracted --- which is precisely how Wark would expect a
+registry of the harmless to fail. Except that vcid is not a registry:
+that is the refusal, and it lives in the third word.
+
+\section*{Identity}
+
+In Wark's world identity is what fails. \emph{The very nature of the
+hack gives the hacker a crisis of identity. The hacker searches for a
+representation of what it is to be a hacker in the identities of other
+classes} --- vectoralist, worker, privileged wage-earner --- and finds
+none adequate (ch.~Hacking, paras.~[080]--[082]). Identity, there, is
+a mirror supplied by property relations, and it is always the wrong
+mirror.
+
+In vcid, identity is the property everything else was built to protect.
+The README's founding sentence is a constitution: \emph{the id of a
+Vec1 must be a pure function of the Vec1 itself}, so that two genomes
+scanned completely independently mint \emph{identical} ids --- \emph{no
+shared registry, no encounter order, and no generation of any library}.
+Injectivity is not hoped for but proved (and machine-verified to
+$n \le 9$). Identity here is maximal, total, cheap: a u128 whose
+acquisition requires nothing from anyone.
+
+And this is where the analogy breaks, cleanly, on property. Wark's
+identities are contested because information was made into property,
+and property is a relation of exclusion. vcid's ids are stable because
+they are non-rival by construction: a pure function cannot be enclosed,
+cannot meter, cannot be sold back to the producer. There is no vector
+to own between the pattern and its name. Wark's own horizon ---
+\emph{the gift economy is the virtual proof for the parasitic and
+superfluous nature of vectoralists as a class} (ch.~Gift) --- has a
+small technical illustration in it: an id scheme that reproduces itself
+in every independent head, on every machine, forever, is naming as
+gift, and no one can be made to pay at the naming.
+
+The law, of all places, drew the same line once. In
+\emph{Association for Molecular Pathology v.\ Myriad Genetics} (2013)
+the Supreme Court held that \emph{a naturally occurring DNA segment is
+a product of nature and not patent eligible merely because it has been
+isolated}, while cDNA --- the technician's molecule --- may be owned.
+The sequence itself, the pattern-as-encountered, could not become
+property; only the pattern-as-made. A genome scanner stands on the
+nature side of that line by definition: vcid does not make the vectors,
+it names them, and the names are functions. If Wark's vectoralist is
+the one who owns the means of realizing the value of information, the
+vcid-hacker has found the one asset that survives enclosure by being
+unenclosable: the map that draws itself.
+
+\section*{Copies (coda)}
+
+The tract table counts copies --- literally, a column; this project's
+figures are all gated on `more than four copies'. Wark observed that
+information is only artificially scarce in an era of plummeting copying
+costs. DNA preceded the observation by four billion years: a repeat
+family is overproduction, slippage as free-copying, abundance no
+enclosure has ever slowed. What persists across the copies is not any
+copy but the class; what fixes the class is not a registrar but a rank
+over Lyndon words. Untie the 746{,}346{,}767 tracts into their 138{,}660
+vectors, mint each a number computable by anyone from nothing but the
+vector itself, and the slogan is paraphrased without being softened:
+\emph{the workings of the world untied} --- the slogan Wark gives the
+hacker class instead of `workers of the world, united' --- is also what
+a deterministic library is. The discordance, then, is not in the words.
+Wark's three terms are a theory of who owns the future; vcid's three
+terms are a theory of what remains when nothing is owned. Both lexicons
+are right; they are photographs of the same object taken from the two
+sides of the property line --- and one of the two photographs, the one
+where the classes have ids instead of owners, was taken here.
+
+\section*{Sources and provenance}
+
+\small
+Wark, \emph{A Hacker Manifesto}, Harvard University Press, 2004.
+Every quotation was verified verbatim against text retrieved during
+composition: the author-published paragraph-numbered online edition
+(hackermanifesto.org --- ch.~Vector, including the \emph{archive}
+sentence at para.~318, the stock/flow passages at paras.~316--320 and
+\emph{the vector itself usurps the commanding role} at para.~329), and
+print-edition extracts recovered via web search (the epidemiological
+vector definition, whose paragraph number varies between editions; the
+abstract-class passage and untied-workings slogan; the
+crisis-of-identity passage, ch.~Hacking [080]--[082]; the gift-economy
+line, ch.~Gift; the equivalence sentence, quoted with an explicit
+ellipsis where the extract elides). \emph{The Vectoralist Class}, e-flux journal no.~65 (2015),
+for the stock/flow/interest restatement. \emph{Association for
+Molecular Pathology v.\ Myriad Genetics, Inc.}, 569 U.S.\ 576 (2013),
+holding quoted from the Court's opinion. vcid quotations from this
+repository: README (determinism, orbit\_key, `no shared registry, no
+encounter order'), \texttt{documents/} (injectivity proof, machine
+verification to $n \le 9$; tract totals 746{,}346{,}767 and 138{,}660
+Vec1s from the GRCh38.p14 scan). The analogy is offered as a heuristic
+vignette, not as a claim that a data structure has politics; the
+section boundaries mark exactly where the borrowing stops being safe.
+
+\end{document}

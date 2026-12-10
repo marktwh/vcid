@@ -1,0 +1,8 @@
+\contentsline {section}{\numberline {1}The whole system in one picture}{1}{section.1}%
+\contentsline {section}{\numberline {2}Design invariants}{1}{section.2}%
+\contentsline {section}{\numberline {3}Module map}{3}{section.3}%
+\contentsline {section}{\numberline {4}On-disk data contracts}{3}{section.4}%
+\contentsline {section}{\numberline {5}Usage: the GRCh38 run, verbatim}{4}{section.5}%
+\contentsline {section}{\numberline {6}Where the mathematics sits}{5}{section.6}%
+\contentsline {section}{\numberline {7}Extension points --- and closed doors}{5}{section.7}%
+\contentsline {section}{\numberline {8}File inventory of a typical project root}{5}{section.8}%

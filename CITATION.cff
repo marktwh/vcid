@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+title: vcid — deterministic ids for canonical paired repeat vectors
+message: If you use this software, please cite it as below.
+authors:
+  - name: marktwh
+repository-code: https://github.com/marktwh/vcid
+abstract: >-
+  Exact-match, maximal tandem-repeat scan of GRCh38.p14 with
+  deterministic tract ids that are pure functions of the repeat
+  vector, independent of thread count and encounter order.
+type: software
+keywords:
+  - tandem repeats
+  - GRCh38
+  - deterministic identifiers
+  - genomics

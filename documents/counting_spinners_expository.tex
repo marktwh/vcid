@@ -1,0 +1,235 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!55!black]{hyperref}
+
+\definecolor{soft}{gray}{0.93}
+
+\title{\bfseries Counting spinners\\[4pt]
+\large How many genuinely different circular repeat sequences are there,\\
+and why is the answer the formula it is?}
+\author{A companion note for the \emph{repeats\_2025} (``Fidget Spinner'') project}
+\date{3 December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{What we are counting}
+
+Tandem repeats are stretches of DNA that go like a broken record:
+\texttt{CTGCTGCTG\ldots}. The project's idea is to store each repeat by a
+small \emph{circular} pattern --- imagine the letters written on a spinner
+disc --- together with how many times the spinner went round. Two things
+make the bookkeeping interesting.
+
+\medskip\noindent
+\textbf{1. A spinner has no marked starting point.} Written on the disc,
+\texttt{CAT}, \texttt{ATC} and \texttt{TCA} are the same pattern spun to a
+different position. So they should count as \emph{one} vector.
+
+\medskip\noindent
+\textbf{2. DNA has two strands, and reading a repeat off the opposite strand
+gives you the ``mirror'' pattern.} The mirror (reverse-complement) is found
+by reading backwards and swapping A$\leftrightarrow$T, C$\leftrightarrow$G.
+For example the mirror of \texttt{AC} is: read backwards \texttt{CA}, then
+swap letters, giving \texttt{GT}. Biologically, a repeat and its mirror are
+the same object seen from the other side, so we identify them.
+
+\medskip\noindent
+\textbf{3. Only use ``honest'' pattern lengths.} \texttt{ACGTACGT} is not a
+genuine 8-letter spinner --- it is the 4-letter spinner \texttt{ACGT} spun
+twice. We only count patterns whose length is the \emph{smallest} one that
+produces them.
+
+\begin{center}
+\fcolorbox{black}{soft}{\parbox{0.93\textwidth}{\textbf{The question.}
+For each length $n$, how many different spinners are there, once we call
+two patterns the same whenever one is a rotation of the other or a rotation
+of the other's mirror? The answer is the number $B(n)$, and it is
+$2,4,10,33,102,350,\ldots$ for $n=1,2,3,4,5,6,\ldots$}}
+\end{center}
+
+The rest of this note builds the formula up in four steps, each one doing
+exactly one job.
+
+\section*{Step 1 --- Count everything, then subtract the fakes}
+
+With four letters there are $4^n$ strings of length $n$: $4=4^1$ at length
+1, $16$ at length 2, $4096$ at length 6, and so on. But we only want the
+honest (``primitive'') ones. A string of length $n$ is dishonest exactly
+when it is a whole number of copies of something shorter: at length 6, the
+strings built from a 3-letter block (like \texttt{ABCABC}) or a 2-letter
+block (like \texttt{ABABAB}) or one letter (\texttt{AAAAAA}) are fakes.
+
+To count the honest strings --- call the answer $P(n)$ --- we use
+\emph{inclusion--exclusion}: subtract the blocks that are too short, and
+carefully add back the overlaps we subtracted twice. Written out for $n=6$:
+\[
+P(6) \;=\; \underbrace{4096}_{4^6}
+\;-\; \underbrace{64}_{4^3}
+\;-\; \underbrace{16}_{4^2}
+\;+\; \underbrace{4}_{4^1}
+\;=\; 4020 .
+\]
+Why $+4$ at the end? Strings like \texttt{ABABAB} (from a 2-block) and
+\texttt{ABCABC} (from a 3-block) both got subtracted, but a string like
+\texttt{AAAAAA} came from a 2-block \emph{and} a 3-block \emph{and} a
+1-block, so it was subtracted twice and must be added once back.
+
+Doing this ``subtract the divisors, add back their overlaps, \ldots'' bookkeeping
+for a general $n$ is a classic technique with a tidy symbol attached to it,
+the \emph{M\"obius function} $\mu(d)$. It sounds more frightening than it
+is: $\mu(d)$ is just $+1$ or $-1$ according to whether the number of
+prime factors of $d$ is even or odd (and $0$ if a prime repeats, which
+handles the double-subtraction cases automatically). The whole subtraction
+scheme compresses into one line:
+\[
+P(n) \;=\; \sum_{d \mid n} \mu(d)\; 4^{\,n/d}
+\qquad\text{``add up $4^{n/d}$ with alternating signs over the divisors $d$ of $n$''.}
+\]
+Check: $P(4)=4^4-4^2=256-16=240$. $P(5)=4^5-4=1020$ (5 is prime, so only
+one-letter blocks are shorter divisors). $P(6)=4020$ as computed.
+
+\section*{Step 2 --- Glue rotations together}
+
+An honest $n$-letter string can be read starting from $n$ different
+positions, and all $n$ readings are rotations of each other. Because the
+pattern is honest, all $n$ readings are genuinely \emph{different strings}
+(a string that equals its own rotation would repeat after fewer than $n$
+letters --- a fake!). So the honest strings split into neat bunches of
+size exactly $n$, each bunch being one circular spinner:
+\[
+M(n) \;=\; \frac{P(n)}{n}.
+\]
+$M(4)=240/4=60$, $M(6)=4020/6=670$. These are exactly the row counts in
+the project's \texttt{valid\_sequence\_pairs.csv} file: $4,6,20,60,204,670$.
+
+\section*{Step 3 --- Glue mirrors together (the key idea)}
+
+Now identify each spinner with its mirror. A naive guess is ``divide by
+2'', and that is right \emph{for most} spinners: most come in mirror pairs.
+But some spinners \emph{are} their own mirror, and dividing them by 2
+would be wrong --- they need a partner they don't have. So the honest count
+is
+\[
+B(n) \;=\; \frac{\text{(all spinners)} + \text{(self-mirror spinners)}}{2}.
+\]
+
+Here is the charming part: \textbf{no spinner of odd length is ever its own
+mirror.} To check a spinner against its mirror, every letter must agree
+with the mirrored letter opposite it. For an odd-length disc, one letter
+sits exactly opposite its own position --- it would have to equal its own
+partner letter. But A pairs with T and C pairs with G: \emph{no letter
+pairs with itself}. Contradiction. So for odd $n$ there are no self-mirror
+spinners and dividing by 2 is clean:
+\[
+B(3)=\frac{20}{2}=10,\qquad B(5)=\frac{204}{2}=102 .
+\]
+
+For \textbf{even} length $n=2m$, self-mirror spinners do exist, and they
+have a satisfying structure: such a spinner is completely determined by
+\emph{half} of it --- whatever you write on the first $m$ positions, the
+other half is forced to be the mirror-image of what you wrote. (Think of
+folding a strip of paper: ink a letter where the fold-line pairs positions;
+both sides show complementary letters.) For example, choose \texttt{AC} at
+length 2: the length-4 spinner \texttt{AC}+\texttt{GT} is \texttt{ACGT},
+and indeed \texttt{ACGT} is one of the self-mirror 4-spinners.
+
+Counting self-mirror \emph{honest} spinners then amounts to counting honest
+half-patterns --- it is the same subtraction game from Step 1, one level
+down, with a factor from the gluing. The upshot is a beautifully compact
+statement (and it is a real theorem, not a fudge):
+
+\begin{center}
+\fcolorbox{black}{soft}{\parbox{0.9\textwidth}{Number of self-mirror honest
+spinners of length $2m$ $\;=\; P(m)/2$.}}
+\end{center}
+
+\section*{Step 4 --- The formula, assembled}
+
+Put the three steps into one line. With $P(n)=\sum_{d\mid n}\mu(d)\,4^{n/d}$
+as in Step 1:
+
+\[
+\boxed{\qquad
+B(n) \;=\;
+\begin{cases}
+\dfrac{P(n)}{2n}, & n \text{ odd},\\[10pt]
+\dfrac{P(n)}{2n} \;+\; \dfrac{P(n/2)}{4}, & n \text{ even}.
+\end{cases}
+\qquad}
+\]
+
+The first term is ``everything divided by 2'' (the mirror-pairing); the
+second term is the correction that hands each self-mirror spinner back its
+missing half. Work the length-4 case in full:
+\[
+P(4)=256-16=240,\qquad \frac{P(4)}{2\cdot 4}=\frac{240}{8}=30,\qquad
+P(2)=16-4=12,\qquad \frac{P(2)}{4}=3,\qquad B(4)=30+3=33 .
+\]
+Those 6 self-mirror spinners of length 4 are the rotation-classes of
+\texttt{AATT}, \texttt{ACGT}, \texttt{AGCT}, \texttt{ATCG}, \texttt{ATGC}
+and \texttt{CCGG} --- for instance the mirror of \texttt{AATT} is
+\texttt{AATT} itself, and the mirror of \texttt{ATCG} is \texttt{CGAT},
+which is \texttt{ATCG} spun a quarter-turn.
+
+And for length 6: $P(6)=4020$, so $4020/12=335$, plus $P(3)=60$ giving
+$60/4=15$, total $B(6)=350$ --- matching the project's computed file
+exactly.
+
+\section*{The numbers at a glance}
+
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+length $n$ & honest strings $P(n)$ & spinners $M(n)$ & \textbf{paired spinners $B(n)$} & all up to $n$\\
+\midrule
+1&4&4&\textbf{2}&2\\
+2&12&6&\textbf{4}&6\\
+3&60&20&\textbf{10}&16\\
+4&240&60&\textbf{33}&49\\
+5&1\,020&204&\textbf{102}&151\\
+6&4\,020&670&\textbf{350}&501\\
+7&16\,380&2\,340&\textbf{1\,170}&1\,671\\
+8&65\,280&8\,160&\textbf{4\,140}&5\,811\\
+9&262\,080&29\,120&\textbf{14\,560}&20\,371\\
+10&1\,047\,540&104\,754&\textbf{52\,632}&73\,003\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Notice how $B(n)$ grows: roughly like $4^n/(2n)$. Every extra letter roughly
+quadruples the vocabulary, and each doubling of length roughly quadruples it
+again --- useful when planning how big a repeat dictionary to build before
+the storage wins from the encoding stop paying for themselves.
+
+\section*{A few honest caveats, and where this comes from}
+
+The argument above is deliberately breezy; the ``average over
+rotations-and-mirrors'' step (mathematicians know it as Burnside's lemma,
+or the Cauchy--Frobenius lemma) has a precise statement and proof in the
+companion document, together with the one step that genuinely needs care:
+why the self-mirror honest spinners number exactly $P(m)/2$ rather than
+something close but slightly different. (A tempting one-line ``proof'' ---
+that honest half-patterns and honest self-mirror spinners pair up
+one-to-one --- is actually \emph{false}: \texttt{ACGT} is honest but
+\texttt{ACGTACGT} is not; the counts still match, for a subtler reason the
+companion note spells out.)
+
+One more caution on language: the project notes phrase the filter as
+``not encodable by more than 2 revolutions of a shorter vector'', while the
+code removes \emph{any} string built from a shorter one. This note counts
+what the \emph{code} does. If the weaker ``more than 2 revolutions'' rule
+is really wanted, it defines a different count.
+
+The counting problem itself is not new to science: spinners counted up to
+rotation are the classical \emph{necklaces} of Moreau (1872) and Witt
+(1938); identifying a DNA pattern with its mirror was worked out for
+tandem-repeat classification by Bell, Bivins, Louck, Metropolis and Stein
+(1993) and by Chen and Louck (1997), following Bell and Torney (1993). The
+formula here is the tidy closed form of their class count, verified
+against brute force and against the project's own generated data files.
+
+\end{document}

@@ -1,0 +1,9 @@
+\contentsline {section}{\numberline {1}August Ferdinand M\"obius (1790--1868)}{1}{section.1}%
+\contentsline {section}{\numberline {2}William Burnside (1852--1927)}{2}{section.2}%
+\contentsline {section}{\numberline {3}George P\'olya (1887--1985)}{3}{section.3}%
+\contentsline {section}{\numberline {4}Nicolaas Govert (``Dick'') de Bruijn (1918--2012)}{3}{section.4}%
+\contentsline {section}{\numberline {5}Roger Conant Lyndon (1917--1988)}{3}{section.5}%
+\contentsline {section}{\numberline {6}Jean-Pierre Duval (contemporary)}{4}{section.6}%
+\contentsline {section}{\numberline {7}Harold Fredricksen \& James A.\ Maiorana (with Ivan Kessler)}{5}{section.7}%
+\contentsline {section}{\numberline {8}Joe Sawada \& Aaron Williams (contemporary)}{5}{section.8}%
+\contentsline {section}{\numberline {9}The chain, assembled}{6}{section.9}%

@@ -1,0 +1,10 @@
+\contentsline {section}{\numberline {1}What was computed, and why you can believe the numbers}{2}{section.1}%
+\contentsline {section}{\numberline {2}Finding 1 --- the genome is nothing like chance}{2}{section.2}%
+\contentsline {section}{\numberline {3}Finding 2 --- the literature is in the data}{2}{section.3}%
+\contentsline {section}{\numberline {4}Finding 3 --- tracts sit wherever bases are}{5}{section.4}%
+\contentsline {section}{\numberline {5}Finding 4 --- biology hides in the far right of the tail}{5}{section.5}%
+\contentsline {section}{\numberline {6}Finding 5 --- chance owns $n \le 6$; biology owns $n \ge 8$}{7}{section.6}%
+\contentsline {section}{\numberline {7}Finding 6 --- sequence properties drift with period}{7}{section.7}%
+\contentsline {section}{\numberline {8}Interpretation}{8}{section.8}%
+\contentsline {section}{\numberline {9}Caveats}{8}{section.9}%
+\contentsline {section}{\numberline {10}Methods and reproduction}{9}{section.10}%

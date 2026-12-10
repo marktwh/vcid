@@ -1,0 +1,15 @@
+\contentsline {section}{\numberline {1}The mental model in one paragraph}{2}{section.1}%
+\contentsline {section}{\numberline {2}Before you start: the three ingredients}{2}{section.2}%
+\contentsline {section}{\numberline {3}First steps: a 100 kb warm-up (real output)}{2}{section.3}%
+\contentsline {section}{\numberline {4}Two tiers of options --- the rule that explains every name}{3}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Inputs (both required)}{3}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Modes (composable; none selected = \texttt {--cube})}{3}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Tract-side filters (\texttt {--tract-*}; every mode)}{4}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Feature / pair-level filters (\texttt {--cube} and \texttt {--pairs} only)}{4}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Output naming}{5}{subsection.4.5}%
+\contentsline {section}{\numberline {5}Recipes that answer real questions}{5}{section.5}%
+\contentsline {section}{\numberline {6}Deciding which mode you need}{7}{section.6}%
+\contentsline {section}{\numberline {7}What you cannot do (and what to do instead)}{7}{section.7}%
+\contentsline {section}{\numberline {8}Troubleshooting}{8}{section.8}%
+\contentsline {section}{\numberline {9}Performance notes (measured, 1 core, 5 GiB cgroup)}{8}{section.9}%
+\contentsline {section}{\numberline {10}Reference card}{8}{section.10}%

@@ -1,0 +1,537 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{wasysym}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyvrb}
+\usepackage[colorlinks=true,linkcolor=blue!55!black]{hyperref}
+\usepackage{mdframed}
+
+\definecolor{tipbg}{gray}{0.95}
+\newmdenv[backgroundcolor=tipbg, linecolor=black!25, roundcorner=3pt,
+          skipabove=6pt, skipbelow=6pt, leftmargin=0pt, rightmargin=0pt]{tip}
+
+\title{\parbox{0.92\textwidth}{\centering\bfseries A practical guide to \texttt{vcid --intersect}\\
+\large step-by-step: joining repeat tracts against annotation}}
+\author{\texttt{repeats\_2025} project --- user guide, 8 Dec 2026\\
+\small for undergraduate bioinformaticians; every example run for real
+on GRCh38.p14 $\times$ GENCODE v50}
+\date{8 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This guide teaches one command: \texttt{vcid --intersect}, which joins
+a table of tandem-repeat \emph{tracts} against a table of genomic
+\emph{features} (genes, exons, CDS, introns, promoters, \ldots) in a
+single streaming pass and produces up to three outputs --- a
+\textbf{cube} (counts per combination of period, class, biotype,
+relation and strand-frame), a per-tract \textbf{annotation mask} table,
+and explicit tract$\times$feature \textbf{pairs}. Flags are split into
+two ontological tiers by their prefix: \texttt{--tract-*} filters act
+on the repeat side and apply to \emph{every} mode;
+\texttt{--feat-*}, \texttt{--relation} and \texttt{--rna-frame} act on
+the tract$\times$feature \emph{pair} and are ignored by
+\texttt{--annotate}. Every option is documented, every snippet is real
+output, and a decision table plus a troubleshooting list close the
+book. Prerequisites: a command line, and comfort with \texttt{gz}
+files and tab-separated tables.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================
+\section{The mental model in one paragraph}
+
+\begin{sloppypar}
+You have two tables. The \emph{tract table} (from \texttt{vcid
+--discover}) says: ``at chr21:\allowbreak 10{,}000{,}000{--}10{,}000{,}002 there is a
+maximal exact $(-)$-strand run of repeat vector \texttt{id}=1,
+period 1, 2 copies.'' The \emph{feature table} (from \texttt{vcid
+--gtf2bed}, optionally \texttt{--derive}) says: ``chr21:9{,}999{,}xxx
+-- 10{,}050{,}xxx is a lncRNA gene on $-$, and this sub-interval is one
+of its CDSs.'' \texttt{--intersect} asks, for every tract and every
+feature it touches, \emph{how} they overlap (\texttt{contained},
+\texttt{partial}, \texttt{contains}) and in which \emph{RNA frame}
+(same/opposite strand), then compresses that knowledge into the output
+form(s) you choose. Everything is streamed and deterministic: the same
+inputs always produce md5-identical outputs.
+\end{sloppypar}
+
+\section{Before you start: the three ingredients}
+
+\begin{enumerate}
+\item \textbf{The binary.} \texttt{target/release/vcid} (Rust, std
+only). \texttt{vcid --help} lists every mode; \texttt{vcid --self-test}
+and \texttt{vcid --sizes} sanity-check the deterministic core (the
+test suite itself is \texttt{cargo test --release}: 86 tests).
+\item \textbf{A tract table}, e.g.\ \texttt{out/grch38\_gz\_tracts.bed.gz}
+(746{,}346{,}767 rows), produced by
+\begin{Verbatim}[fontsize=\small]
+vcid --discover GRCh38.p14.genome.fa.gz --chromosomes-only \
+      --nmax 62 --gz --out-prefix out/grch38_gz
+\end{Verbatim}
+Columns: \texttt{chrom start end id score strand period copies offset}.
+\texttt{id} is the deterministic repeat-vector id; \texttt{strand} is
+$+$/$-$ according to which DNA strand carries the canonical word; all
+coordinates are 0-based, half-open (BED convention).
+\item \textbf{Feature tables}, produced once from GENCODE:
+\begin{Verbatim}[fontsize=\small]
+vcid --chromsizes GRCh38.p14.genome.fa.gz > chromsizes.tsv
+vcid --gtf2bed gencode.v50.annotation.gtf.gz --derive \
+      --chromsizes chromsizes.tsv --out-prefix out/gencode50
+\end{Verbatim}
+{\raggedright giving \texttt{out/gencode50\_features.bed.gz} (9 base classes:
+gene, transcript, exon, CDS, UTR5, UTR3, start\_codon, stop\_codon,
+selenocysteine) and \texttt{out/gencode50\_derived.bed.gz} (10 derived
+classes: intron, intron\_all, intergenic, promoter, downstream,
+splice\_region, ncRNA\_exon, first\_exon,
+last\_exon, telo\_cap).\par}
+\end{enumerate}
+
+\begin{tip}\textbf{Gzip rules.} Every \texttt{.gz} \emph{input} needs
+\texttt{pigz} on \texttt{PATH}; every \emph{output} is always gzip,
+written by the engine itself (byte-identical across runs).
+\end{tip}
+
+%=====================================================================
+\section{First steps: a 100 kb warm-up (real output)}
+
+We take a single 100 kb window of chr21 and ask everything at once ---
+cube \emph{and} pairs \emph{and} a chromosome dimension:
+
+\begin{Verbatim}[fontsize=\small]
+vcid --intersect out/grch38_gz_tracts.bed.gz \
+       --features out/gencode50_features.bed.gz \
+       --features out/gencode50_derived.bed.gz \
+       --tract-region chr21:10000000-10100000 \
+       --cube --pairs --by-chrom --out-prefix out/demo
+\end{Verbatim}
+
+Progress goes to \textbf{stdout} (indexed row counts, pass time,
+per-relation tallies); data goes to the \textbf{files}
+\texttt{out/demo\_cube.csv.gz} and \texttt{out/demo\_pairs.bed.gz}.
+(That split is a deliberate rule: never parse stdout.) Open the cube:
+
+\begin{Verbatim}[fontsize=\footnotesize]
+$ pigz -dc out/demo_cube.csv.gz | head
+period,feature,biotype,relation,rna_frame,chrom,n_tracts
+1,gene,lncRNA,contained,same,chr21,9672
+1,gene,lncRNA,contained,opp,chr21,9997
+1,gene,TEC,contained,same,chr21,147
+1,gene,TEC,contained,opp,chr21,149
+1,gene,TEC,partial,opp,chr21,1
+1,transcript,lncRNA,contained,same,chr21,9672
+1,transcript,lncRNA,contained,opp,chr21,9997
+1,transcript,lncRNA,partial,opp,chr21,1
+\end{Verbatim}
+
+Read a row as a sentence: \emph{``9{,}997 distinct period-1 tracts in
+this window are fully contained in a lncRNA gene body on the opposite
+strand to the gene.''} Now the pairs file, same window:
+
+\begin{Verbatim}[fontsize=\scriptsize]
+$ pigz -dc out/demo_pairs.bed.gz | head -6
+#chrom  start     end       id score strand period copies offset
+        fid    feature    biotype f_strand relation  rna_frame
+chr21  10000000 10000002 1 2 - 1 2 0 46215   gene       lncRNA - contained same
+chr21  10000000 10000002 1 2 - 1 2 0 381890  transcript lncRNA - contained same
+chr21  10000000 10000002 1 2 - 1 2 0 381891  transcript lncRNA - contained same
+chr21  10000000 10000002 1 2 - 1 2 0 381892  transcript lncRNA - contained same
+chr21  10000000 10000002 1 2 - 1 2 0 381893  transcript lncRNA - contained same
+\end{Verbatim}
+
+One tract, five pair rows: it sits inside one gene \emph{and} four of
+its transcripts. This is the key difference between the two outputs ---
+the \textbf{cube counts each tract once} per cell (9{,}672 lncRNA-gene
+tracts, not $9672 \times$ transcripts), while \textbf{pairs keeps every
+tract$\times$feature row} (which specific fid matched).
+
+\section{Two tiers of options --- the rule that explains every name}
+
+\begin{tip}\textbf{Prefix = tier.} \texttt{--tract-*} flags filter the
+\emph{tract} before pairing, so they apply to \textbf{every mode},
+\texttt{--annotate} included (annotate still emits a screened-out tract
+as a line, to keep the row-for-row join --- its masks are just zeroed).
+\texttt{--feat-class}, \texttt{--feat-biotype},
+\texttt{--feat-strand}, \texttt{--relation} and \texttt{--rna-frame}
+filter the \emph{pair} after pairing, so they apply to \texttt{--cube}
+and \texttt{--pairs} only --- \texttt{--annotate} deliberately ignores
+them, because it exists to document everything for later slicing. One
+memorised consequence, not a per-flag exception to remember.
+\end{tip}
+
+\subsection{Inputs (both required)}
+\begin{description}\small
+\item[\texttt{<tracts.bed[.gz]>}] positional; the tract table. Only
+cols 1--3, strand (6), period (7) and copies (8) are interpreted; the
+line is copied verbatim into outputs.
+\item[\texttt{--features <bed[.gz]>}] repeatable, at least one. All
+given tables are loaded into one per-chromosome interval index. Pass
+base \emph{and} derived tables to see all 19 classes. Memory $\propto$
+total feature rows (6.5\,M rows $\approx$ 0.5\,GB; measured index time
+73\,s).
+\end{description}
+
+\subsection{Modes (composable; none selected = \texttt{--cube})}
+\begin{description}\small
+\item[\texttt{--cube}] \texttt{\char123 P\char125 \_cube.csv.gz}: distinct-tract
+counts per cell
+$(n\!,\text{class},\text{biotype},\text{relation},\text{frame}
+[, \text{chrom}])$. Sorted key order without any post-sort
+(BTreeMap) --- deterministic by construction.
+\item[\texttt{--annotate}] \texttt{\char123 P\char125 \_annotate.bed.gz}: every
+input line \emph{in input order}, plus six columns: two 16-hex-digit
+bitmasks over the 19 classes (\texttt{match\_any\_mask} = class
+overlapped somehow; \texttt{match\_in\_mask} = class \emph{contained}
+the tract), \texttt{match\_count} (number of matched feature
+\emph{pairs} --- not distinct classes), \texttt{tx\_same}/
+\texttt{tx\_opp} flags (any frame-bearing match with same/opposite
+strand), and an \texttt{exemplar} name (first gene-class parent, else
+first match, else \texttt{.}). Row-for-row joinable to the tract
+table. \textbf{Ignores the pair-level tier by design} --- it documents
+everything, and you slice masks later (see Recipe~3).
+\item[\texttt{--pairs}] \texttt{\char123 P\char125 \_pairs.bed.gz}: one row per
+filtered tract$\times$feature pair: the 9 tract columns plus
+\texttt{fid}, \texttt{feature}, \texttt{biotype}, \texttt{f\_strand},
+\texttt{relation}, \texttt{rna\_frame}. Genome-wide this is
+$\sim$1.25 billion rows --- always scope it with
+\texttt{--tract-region} / \texttt{--tract-id} / \texttt{--feat-class}
+unless you mean it.
+\item[\texttt{--by-chrom}] adds the tract's chromosome as an extra
+cube dimension (cube header gains a \texttt{chrom} column, as in the
+warm-up). Cube-only; annotate and pairs already carry \texttt{chrom}.
+\end{description}
+
+\subsection{Tract-side filters (\texttt{--tract-*}; every mode)}
+\begin{description}\small
+\item[\texttt{--tract-period <n>}] repeatable. Keep only tracts whose
+period is one of the listed $n$. In \texttt{--annotate} a
+filtered-out tract still gets an output \emph{line} (to keep the
+join row-for-row) with zeroed masks and count.
+\item[\texttt{--tract-id <class-id$\mid$word>}] repeatable. Keep
+tracts of one repeat \emph{class}. A word may be \textbf{any encounter
+form}: rotations and reverse complements alias to one class
+(\texttt{CAG} = \texttt{AGC} = \texttt{GCA} = \texttt{CTG} =
+\texttt{GCT} = \texttt{TGC}, canonical \texttt{AGC}, id 17), and the
+numeric id \texttt{17} behaves identically. The chosen class is echoed
+(\texttt{--tract-id CTG $\to$ class 17 (canonical AGC)}).
+\textbf{Validation is strict}: never-minted rank slots (e.g.\
+\texttt{19} --- a slot whose word is non-canonical) and non-primitive
+words (e.g.\ \texttt{ACAC}, recorded under its generator
+\texttt{AC}) are rejected with a message naming the owning class, so a
+typo can never silently match zero tracts.
+\item[\texttt{--tract-rna-id <word>}] repeatable. The
+\textbf{strand-aware} variant of \texttt{--tract-id}: same class
+resolution, but the word's \emph{spelling family} also selects the
+tract strand, because a single circular vector names an RNA. The
+forward strand of a $+$ tract spells rotations of the canonical key,
+so \texttt{CAG} = \texttt{AGC} = \texttt{GCA} $\to$ ($n{=}3$ class 17,
+$+$) and \texttt{CTG} = \texttt{TGC} = \texttt{GCT} $\to$ (class 17,
+$-$). \textbf{Numeric ids are rejected} with guidance --- a numeric id
+encodes only the class; the orbit key deliberately forgot \emph{which}
+strand spells it. Use \texttt{--tract-id} for both strands. A
+self-reverse-complement class (e.g.\ \texttt{ACGT}) is
+strand-indistinct: both strands kept.
+\item[\texttt{--tract-min-k <n>} / \texttt{--tract-max-k <n>}] keep
+tracts whose \textbf{repeat-unit count} (the $n$ in $(\text{CAG})_n$;
+the tract \texttt{copies} column) lies in the closed interval.
+Dimensionless, so comparable across classes of different period.
+\textbf{Not the \texttt{score} column} (which is \texttt{copies}
+truncated at 1000). Bounds are independent: \texttt{--tract-min-k 20}
+alone finds expansions. \texttt{min > max} is rejected.
+\item[\texttt{--tract-min-len <n>} / \texttt{--tract-max-len <n>}] keep
+tracts whose \textbf{base-pair span} (\texttt{end} $-$ \texttt{start})
+lies in the closed interval. Deliberately \emph{not} derivable from
+$k \times$ period: a tract may carry partial units at either edge, so
+the span sits in $[k\,p,\; k\,p + 2(p-1)]$. Use \texttt{-k} for
+expansion-scale questions, \texttt{-len} for footprint questions.
+\item[\texttt{--tract-region <chrom:start-end>}] 0-based, half-open
+--- exactly like BED. \textbf{No thousands separators}: use
+$\checkmark$~\texttt{chr21:}\allowbreak\texttt{10000000-10100000};
+a comma-separated \texttt{chr21:}\allowbreak\texttt{10,000,000-}\ldots\
+is rejected as a parse error. \texttt{start < end} required. Overlap
+semantics: a tract is examined iff it overlaps the region (touches it
+by $\ge 1$ base).
+\end{description}
+
+\subsection{Feature / pair-level filters (\texttt{--cube} and \texttt{--pairs} only)}
+\begin{description}\small
+\item[\texttt{--feat-class <class>}] {\raggedright repeatable; one of the 19
+class names (\texttt{gene}, \texttt{transcript}, \texttt{exon},
+\texttt{CDS}, \texttt{UTR5}, \texttt{UTR3}, \texttt{start\_codon},
+\texttt{stop\_codon}, \texttt{selenocysteine}, \texttt{intron},
+\texttt{intron\_all}, \texttt{intergenic}, \texttt{promoter},
+\texttt{downstream}, \texttt{splice\_region}, \texttt{ncRNA\_exon},
+\texttt{first\_exon}, \texttt{last\_exon}, \texttt{telo\_cap}). An
+unknown class is a \textbf{hard error} --- classes are a closed
+vocabulary.\par}
+\item[\texttt{--feat-biotype <name>}] repeatable (e.g.\
+\texttt{--feat-biotype protein\_coding}). Biotypes are an open
+vocabulary: an unknown name only prints \emph{warning: biotype
+"\ldots" appears in no loaded feature table; matching nothing} and
+matches nothing. Discover the valid names with the companion mode
+\texttt{vcid --biotypes} (real census of GENCODE v50 base table):
+\begin{Verbatim}[fontsize=\footnotesize]
+$ vcid --biotypes out/gencode50_features.bed.gz | head -4
+feature biotype  rows
+exon    protein_coding  726774
+CDS     protein_coding  382380
+\end{Verbatim}
+\item[\texttt{--feat-strand <s>}] repeatable; \texttt{+}, \texttt{-}
+or \texttt{.}. Keeps pairs whose \textbf{feature} strand is one of the
+listed values --- the feature strand \emph{alone}. Orthogonal to
+\texttt{--rna-frame}, which constrains the strand \emph{relation}
+between tract and feature, and to \texttt{--tract-rna-id}, which
+constrains the \emph{tract} strand.
+\item[\texttt{--relation <r>}] one of
+\texttt{contained} (tract inside feature),
+\texttt{contains} (feature inside tract),
+\texttt{partial} (overlap, neither containment). Semantics are
+bedtools'-identical (validated byte-for-byte on chr21,
+131{,}650{,}013 pairs).
+\item[\texttt{--rna-frame <f>}] \texttt{same}, \texttt{opp} or
+\texttt{na}. A pair's frame is \texttt{same} iff tract strand equals
+feature strand, else \texttt{opp} --- but only for
+\emph{frame-bearing} classes. Features with strand \texttt{.}
+(e.g.\ intergenic) match tracts of \emph{either} strand and carry
+frame \texttt{na}: the tool refuses to copy a frame onto a strandless
+object. This is why strand is never canonicalised anywhere: paired
+circular vectors model DNA, single ones model RNA, and
+\texttt{rna\_frame} is the DNA$\to$RNA bookkeeping.
+\end{description}
+
+\subsection{Output naming}
+\begin{description}\small
+\item[\texttt{--out-prefix P}] default \texttt{intersect}. Files are
+\begin{itemize}\setlength\itemsep{0pt}
+\item \texttt{\char123 P\char125 \_cube.csv.gz}
+\item \texttt{\char123 P\char125 \_annotate.bed.gz}
+\item \texttt{\char123 P\char125 \_pairs.bed.gz}
+\end{itemize}
+{\raggedright \textbf{Gotcha:} the suffixes are appended to the prefix, so
+\texttt{--out-prefix out/demo} writes
+\texttt{out/demo\_cube.csv.gz} --- not \texttt{out/demo.csv.gz}; a
+prefix \texttt{bench\_pairs} mysteriously yields
+\texttt{bench\_pairs\_pairs.bed.gz}.\par}
+\end{description}
+
+%=====================================================================
+\section{Recipes that answer real questions}
+
+\begin{tip}\textbf{1. Which trinucleotide classes sit in coding
+sequence?} (one pass, $\sim$92 s genome-wide)
+\begin{Verbatim}[fontsize=\small]
+vcid --intersect out/grch38_gz_tracts.bed.gz \
+       --features out/gencode50_features.bed.gz \
+       --feat-class CDS --relation contained --tract-period 3 \
+       --pairs --out-prefix out/n3_cds
+pigz -dc out/n3_cds_pairs.bed.gz | awk -F'\t' 'NR>1{
+  seen[$1 FS $2 FS $3] = $4 FS $6 }        # distinct tracts
+END{ for(t in seen) c[seen[t]]++ }
+END{ for(k in c) print k FS c[k] }' | sort -n
+\end{Verbatim}
+The dedup is needed because pairs repeat a tract for each CDS segment; the
+result is the class$\times$strand table plotted in
+\texttt{analysis/cube\_bio/}\allowbreak\texttt{a5\_n3\_cds.svg}
+(total 658{,}167, verified
+identical to bedtools and to the mask-table route).
+\end{tip}
+
+\begin{tip}\textbf{2. One number many ways.} Cube cells are
+distinct tracts; \texttt{match\_count} in annotate is pairs; pairs
+rows are pairs. For ``how many \texttt{AGC} tracts in CDS'' use cube
+(then map ids to classes with \texttt{vcid --decode}) or
+dedup'd pairs; for ``how many CDS \emph{segments} harbour repeat
+tracts'' use raw pair counts.
+\end{tip}
+
+\begin{tip}\textbf{3. Slice the mask table with awk (no re-run).} If a
+genome-wide \texttt{--annotate} table already exists, any containment
+question is one awk pass --- bit 3 = CDS, and the class bits are
+\texttt{gene}=0 \ldots \texttt{telo\_cap}=18:
+\begin{Verbatim}[fontsize=\small]
+pigz -dc genome_annotate.bed.gz | awk -F'\t' 'NR>1 &&
+  index("89abcdef", substr($11,16,1)) { cds++ } END{print cds}'
+\end{Verbatim}
+(the last hex digit is the low nibble; $\ge 8$ $\Leftrightarrow$ bit
+3 set).
+\end{tip}
+
+\begin{tip}\textbf{4. Strand-aware expansion hunt at a locus (real
+output).} The Huntington gene HTT exon 1 CAG array, without knowing the
+reference coordinates of the tract --- and once more from the opposite
+strand, which finds nothing, because this array is a $+$-strand
+\texttt{CAG} spelling:
+\begin{Verbatim}[fontsize=\scriptsize]
+$ vcid --intersect out/grch38_gz_tracts.bed.gz \
+>       --features out/gencode50_features.bed.gz \
+>       --tract-region chr4:3050000-3150000 \
+>       --tract-rna-id CAG --tract-min-k 15 --pairs \
+>       --out-prefix scratch/htt
+--tract-rna-id CAG -> class 17 (canonical AGC), tract strand '+'
+chr4:3074876-3074935 tract=+ k=19 feat=CDS   f=+ contained same
+chr4:3074876-3074935 tract=+ k=19 feat=exon  f=+ contained same
+chr4:3074876-3074935 tract=+ k=19 feat=gene  f=+ contained same
+chr4:3074876-3074935 tract=+ k=19 feat=transcript f=+ contained same
+
+$ ... --tract-rna-id CTG --tract-min-k 15 ...
+--tract-rna-id CTG -> class 17 (canonical AGC), tract strand '-'
+pair_rows=0
+\end{Verbatim}
+The identical tract is kept by \texttt{--tract-id CAG} (either
+strand), by \texttt{--tract-rna-id CAG} (forward spelling only) and by
+neither use of \texttt{CTG} --- class, spelling family and copy number
+are three independent axes.
+\end{tip}
+
+\begin{tip}\textbf{5. Query a locus like a browser.}
+\begin{Verbatim}[fontsize=\small]
+vcid --intersect out/grch38_gz_tracts.bed.gz \
+       --features out/gencode50_features.bed.gz \
+       --features out/gencode50_derived.bed.gz \
+       --tract-region chr4:3934842-3936222 --pairs \
+       --out-prefix out/huntingtin
+\end{Verbatim}
+(the HTT locus --- inspect the \texttt{CAG}/\texttt{AGC}-class rows;
+remember \texttt{CAG} folds into canonical \texttt{AGC}, id 17).
+\end{tip}
+
+\section{Deciding which mode you need}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{7.2cm}p{6.8cm}@{}}
+\toprule
+\textbf{Question} & \textbf{Use} \\
+\midrule
+summary counts by period $\times$ class $\times$ biotype $\times$
+relation $\times$ frame & \texttt{--cube} (add \texttt{--by-chrom} per
+chromosome) \\
+per-tract feature knowledge, joinable back to the tract table
+& \texttt{--annotate} (then awk the masks) \\
+which \emph{features} touch \emph{this tract} / this locus
+& \texttt{--pairs} + \texttt{--tract-region} \\
+one repeat class only (any spelling) &
+\texttt{--tract-id CAG} (or \texttt{17}) \\
+one class \emph{and} one tract strand &
+\texttt{--tract-rna-id CAG} / \texttt{CTG} \\
+expansions (unit count) & \texttt{--tract-min-k} \\
+bp footprint of a tract & \texttt{--tract-min-len}/\texttt{--tract-max-len} \\
+only strand-matched / opposite-strand matches &
+\texttt{--rna-frame same}/\texttt{opp} (cube/pairs) \\
+features on one strand only & \texttt{--feat-strand +} (cube/pairs) \\
+tract fully inside features only & \texttt{--relation contained} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{What you cannot do (and what to do instead)}
+
+\begin{itemize}\small
+\item \textbf{Filter \texttt{--annotate} by \emph{pair}-level
+predicates} (\texttt{--feat-*}, \texttt{--relation},
+\texttt{--rna-frame}). By design it documents everything; filter its
+masks afterwards (Recipe 3) or switch to cube/pairs. (Tract-side
+\texttt{--tract-*} filters \emph{do} apply to annotate --- zeroed
+lines, same row count.)
+\item \textbf{Get uncompressed output.} Everything is gzip (byte-
+identical by design); decompress downstream.
+\item \textbf{Mix coordinate systems.} Regions and tables are all
+0-based half-open; BED12-style closed ends will silently shift you one
+base.
+\item \textbf{Select a class+strand with a numeric id.}
+\texttt{--tract-rna-id 17} is rejected on purpose --- the id forgot the
+strand; pass the sequence in the orientation you mean, or
+\texttt{--tract-id 17} for both strands.
+\end{itemize}
+
+\section{Troubleshooting}
+
+\begin{center}\small
+\begin{tabular}{@{}p{6.4cm}p{8.6cm}@{}}
+\toprule
+\textbf{Symptom} & \textbf{Cause / fix} \\
+\midrule
+Forgotten which flags exist? & \texttt{vcid --help} lists every mode;
+\texttt{vcid --intersect --help} prints the full flag reference of
+this section \\
+\texttt{--intersect needs at least one --features} & pass each feature
+table with its own \texttt{--features} flag \\
+\texttt{--feat-class "x" is not a known class} & classes are the closed
+list of 19; check spelling (\texttt{CDS}, not \texttt{cds}) \\
+\texttt{warning: biotype "\ldots" matching nothing} & open vocabulary; the
+name is absent from the loaded tables --- census them with
+\texttt{vcid --biotypes} \\
+\texttt{--tract-id 19: rank-slot gap} & id 19 is a non-canonical slot
+(word \texttt{AGT}, class 16); the message names the owning class ---
+pass \texttt{16} or any encounter form of it \\
+\texttt{non-primitive word} & e.g.\ \texttt{ACAC}: periodic words are
+recorded under their shorter generator (\texttt{AC}); filter by
+\texttt{--tract-period 2} instead \\
+\texttt{--tract-rna-id 17 (\ldots): a numeric id \ldots} & strand comes
+from the \emph{spelling}: pass \texttt{AGC} ($+$) or \texttt{GCT}
+($-$), or \texttt{--tract-id 17} for both \\
+\texttt{--tract-min-k 10 exceeds --tract-max-k 4} & empty interval
+rejected (same for \texttt{--tract-min-len}) \\
+\texttt{--feat-strand "sideways": expected +, - or .} & three legal
+values only \\
+\texttt{--tract-region bad start "chr21:10,000,000\ldots"} & no thousands
+separators; \texttt{chr21:10000000-10100000} \\
+\texttt{--tract-region needs start < end} & strictly; empty windows
+rejected \\
+output named \texttt{\ldots\_pairs.bed.gz} inside \texttt{\ldots\_pairs/} &
+prefix+suffix rule; \texttt{--out-prefix} takes a stem, not a filename
+\\
+``0 matched'' with correct files & tract chrom names vs feature chrom
+names (\texttt{chr1} vs \texttt{1}): both sides must share one naming
+convention \\
+pairs file huge / slow & scope with \texttt{--tract-region},
+\texttt{--tract-id}, \texttt{--feat-class}; genome-wide pairs are
+$\sim$1.25 B rows \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Performance notes (measured, 1 core, 5 GiB cgroup)}
+
+Feature index: 2.75\,M rows 73\,s; full-genome query pass: 92.5\,s
+(746.3\,M tracts probed against 6.54\,M features); the reference
+genome-wide cube + annotate run: 13\,min\,11\,s producing
+5.29\,GB of mask table. Streaming means peak memory stays under the
+cgroup no matter how large the genome; the index (feature tables) is
+the only resident structure. Outputs are md5-reproducible.
+
+\section{Reference card}
+
+\begin{Verbatim}[fontsize=\footnotesize]
+vcid --intersect <tracts.bed[.gz]> --features <F> [--features <F2>]
+     [ --cube | --annotate | --pairs ] [--by-chrom]
+     [--tract-period n]... [--tract-id class-id|word]...
+     [--tract-rna-id word]...
+     [--tract-min-k n] [--tract-max-k n]
+     [--tract-min-len n] [--tract-max-len n]
+     [--tract-region chrom:start-end]
+     [--feat-class class]... [--feat-biotype name]...
+     [--feat-strand +|-|.]...
+     [--relation contained|partial|contains]
+     [--rna-frame same|opp|na]
+     [--out-prefix P]
+ -> {P}_cube.csv.gz  {P}_annotate.bed.gz  {P}_pairs.bed.gz
+tiers: --tract-* apply to EVERY mode (annotate zeroes, keeps lines);
+       --feat-*/--relation/--rna-frame apply to cube+pairs only.
+vcid --biotypes <features.bed[.gz]> [--feat-class <class>]
+ -> feature  biotype  rows   (census for --feat-biotype)
+classes (19): gene transcript exon CDS UTR5 UTR3 start_codon
+  stop_codon selenocysteine | intron intron_all intergenic promoter
+  downstream splice_region ncRNA_exon first_exon last_exon telo_cap
+mask bits: Feature enum order, gene=0 ... telo_cap=18
+rules: progress->stdout, data->files; 0-based half-open everywhere;
+       gz in needs pigz; outputs always gzip; md5-stable re-runs;
+       exit codes 0 ok/help, 2 bad arguments, 1 unexpected I/O.
+\end{Verbatim}
+
+\end{document}

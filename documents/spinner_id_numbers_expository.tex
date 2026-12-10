@@ -1,0 +1,274 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!55!black]{hyperref}
+
+\definecolor{soft}{gray}{0.93}
+
+\title{\parbox{\textwidth}{\centering\bfseries Numbering the spinners\\[4pt]
+\large How every repeat pattern gets exactly one number,\\
+why spinning or flipping can never change it,\\
+and how the computer counts to a number without making a list}}
+\author{A companion note for the \emph{repeats\_2025} / \texttt{vcid} project\\
+(high-school level; formal version:\\
+\texttt{vector\_ids\_injectivity\_formal.tex})}
+\date{6 December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Part I --- What a spinner is, and how many there are}
+
+Tandem repeats are stretches of DNA that go like a broken record:
+\texttt{CTGCTGCTG\ldots}. The project stores each repeat by a small
+\emph{circular} pattern --- the letters are written on a fidget-spinner
+disc --- plus the number of turns the spinner made. Three rules decide when
+two discs are ``the same spinner'':
+
+\medskip\noindent
+\textbf{1. A disc has no marked start.} \texttt{CAT}, \texttt{ATC} and
+\texttt{TCA} are one pattern spun to a different resting position.
+
+\medskip\noindent
+\textbf{2. DNA has two strands.} Reading the same piece of DNA from the
+opposite strand gives the \emph{mirror} pattern: read the letters backwards
+and swap A$\leftrightarrow$T, C$\leftrightarrow$G. The mirror of \texttt{CAT}
+is \texttt{ATG}. A pattern and its mirror are the same object seen from
+the other side, so they count as one.
+
+\medskip\noindent
+\textbf{3. Only honest lengths.} \texttt{ACGTACGT} is the 4-letter spinner
+\texttt{ACGT} turned twice, not a genuine 8-letter spinner. We only keep
+patterns whose length is the smallest that produces them (``primitive'').
+
+\medskip\noindent
+\textbf{How many honest spinners of length $n$?} The short version of the
+counting story (the long one is in \texttt{counting\_spinners\_expository}):
+
+\emph{Step 1: count honest strings.} Of the $4^n$ strings of length $n$,
+throw out every string that is just a shorter string repeated. A clever
+add--subtract over the divisors of $n$ (the M\"obius function) does this in
+one line:
+$P(n) = \sum_{d \mid n} \mu(d)\, 4^{n/d}$; for example
+$P(6) = 4096 - 64 - 16 + 4 = 4020$.
+
+\emph{Step 2: glue starts together.} An honest string read from $n$ starting
+positions gives $n$ genuinely different readings, so honest strings come in
+bunches of exactly $n$: $M(n) = P(n)/n$ spinner discs if mirror images were
+different objects.
+
+\emph{Step 3: glue mirrors together.} Pair each disc with its mirror --- but
+watch out for spinners that \emph{are} their own mirror (they need a partner
+they don't have). No odd-length spinner ever is one; some even-length ones
+are. The safe way to average is
+$B(n) = \tfrac{M(n) + (\text{self-mirror spinners})}{2}$, which works out to
+\begin{center}\small
+$B(n) \;=\;
+\begin{cases}
+P(n)/(2n), & n \text{ odd},\\
+P(n)/(2n) + P(n/2)/4, & n \text{ even}.
+\end{cases}$
+\end{center}
+The first values: $B(1), B(2), B(3), B(4), \ldots = 2, 4, 10, 33, 102, 350,
+1170, 4140, \ldots$
+
+\section*{Part II --- Why the numbers on the discs need thinking about}
+
+Every spinner we find in a genome needs a number: a label in a table, a key
+in a file. The tempting way is to hand out numbers in the order you
+discover them: 1 for the first spinner you meet, 2 for the next, and so on.
+
+\begin{center}
+\fcolorbox{black}{soft}{\parbox{0.93\textwidth}{\textbf{The problem.} Your
+friend scans a different genome. She meets the spinners in a different
+order --- so she hands out \emph{different numbers} for the \emph{same
+patterns}. Her table and yours can never be merged. Even worse, if you spin
+a disc before writing down the number, or read it off the other strand, the
+string written in your lab notebook changes while the spinner is unchanged.
+}}
+\end{center}
+
+The fix is to demand one rule: \textbf{the number must live inside the
+shape}. Same spinner, any resting position, any strand --- same number. And
+it must be computable from the letters alone, with no shared list, no
+registry, no ``what did we discover first''. This note shows how the
+project does it, in two moves: first give every spinner a unique
+\emph{name}, then let the number be its \emph{position in the dictionary}.
+
+\section*{Part III --- Move 1: the name}
+
+\textbf{Smallest reading.} Spin the disc until its reading is the
+alphabetically smallest of the $n$ readings (where A $<$ C $<$ G $<$ T).
+For the disc \texttt{CAT}, the readings \texttt{CAT}, \texttt{ATC},
+\texttt{TCA} have smallest \texttt{ATC}. So \texttt{ATC} is the name.
+Spinning can't change it: spinning just re-shuffles the same set of
+readings, and ``smallest of the set'' is the same element however you got
+to the set.
+
+\textbf{Mirrors.} Now compare with the mirror side. Read the disc from the
+back strand, find \emph{its} smallest reading too, and take the smaller of
+the two names. For \texttt{CAT}: mirror is \texttt{ATG}, whose smallest
+reading is \texttt{ATG}; and \texttt{ATC} $<$ \texttt{ATG}, so the final
+name stays \texttt{ATC}. Flipping the disc first? Then the two candidate
+names swap places --- the smaller one is still \texttt{ATC}.
+
+\begin{center}
+\fcolorbox{black}{soft}{\parbox{0.93\textwidth}{\textbf{Worked example
+(straight from the code).} The telomere repeat \texttt{TTAGGG}. Its six
+readings have smallest \texttt{AGTTAG}. Its mirror \texttt{CCCTAA} has
+smallest reading \texttt{AACCCT}. The smaller name wins:
+$\quad$\textbf{name $=$ \texttt{AACCCT}}. All twelve ways of encountering
+that disc --- six rotations, or six rotations after flipping --- produce
+exactly this name.}}
+\end{center}
+
+Names are shared only when they should be: two discs get the same name only
+if one \emph{is} a spin or flip of the other. (This is the one-point
+subtlety of the whole scheme: ``smallest reading of the mirror'' is not the
+same thing as ``mirror of the smallest reading'' --- \texttt{ATC}'s mirror
+is \texttt{ATG}, a perfectly good reading but not the alphabetically
+smallest on its side. Comparing the two \emph{smallest} readings fixes it.)
+
+The name has a fancy mathematical nickname: a \emph{Lyndon word} (an honest
+string that beats all of its own rotations) --- and only \emph{half} of the
+mirror pairs get to keep their own Lyndon word as a name; the other half
+are renamed after their chiral twin. That halves-the-waste fact comes back
+at the end.
+
+\section*{Part IV --- Move 2: position in the dictionary = number}
+
+Line up all honest strings of length $n$ alphabetically and keep only the
+Lyndon words (the strings that beat their own rotations) --- call this the
+length-$n$ dictionary. A spinner's number is
+
+\begin{center}
+\fcolorbox{black}{soft}{\parbox{0.93\textwidth}{
+$\text{number} = (\text{shorter dictionaries})
++ (\text{words before its name}) + 1$.}}
+\end{center}
+
+Shorter dictionaries come first so that a length-4 spinner never gets a
+length-7 spinner's number. Here are real numbers from the code:
+
+\begin{center}\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+letters you write & name the code computes & number & why \\
+\midrule
+\texttt{A} & \texttt{A} & 1 & first word of the length-1 dictionary \\
+\texttt{T} & \texttt{A} & 1 & mirror of \texttt{A} --- same spinner! \\
+\texttt{C} & \texttt{C} & 2 & second word \\
+\texttt{G} & \texttt{C} & 2 & mirror of \texttt{C} --- same spinner \\
+\texttt{AC} & \texttt{AC} & 5 & 1st word of length 2 (after the 4 length-1 slots) \\
+\texttt{GT} & \texttt{AC} & 5 & mirror-spin of \texttt{AC} \\
+\texttt{AG} & \texttt{AG} & 6 & \quad \texttt{CT} $\to$ \texttt{AG} $\to$ 6 too \\
+\texttt{AT} & \texttt{AT} & 7 & \\
+\texttt{CG} & \texttt{CG} & 8 & \\
+\texttt{AAC} & \texttt{AAC} & 11 & 1st word of length 3 (4 + 6 shorter slots) \\
+\texttt{AAG} & \texttt{AAG} & 12 & \texttt{CTT} $\to$ \texttt{AAG} $\to$ 12 \\
+\texttt{AAT} & \texttt{AAT} & 13 & \\
+\texttt{TCA} & \texttt{ATC} & 20 & spun from \texttt{ATC} \\
+\texttt{AAAT} & \texttt{AAAT} & 33 & \\
+\texttt{GAAAAT} & \texttt{AAAATG} & 305 & satellite III motif \\
+\texttt{TTAGGG} & \texttt{AACCCT} & 359 & the telomere disc \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Notice that numbers 9 and 10 are skipped: those dictionary slots belong to
+\texttt{CT} and \texttt{GT}, which are \emph{not} names --- their spinners
+already live at 6 (\texttt{AG}) and 5 (\texttt{AC}). Every mirror pair
+reserves one vacant house. It wastes about half the address space ---
+exactly \emph{one bit}, a tiny price for never having to think about which
+half is which.
+
+\section*{Part V --- Counting to your position without printing the dictionary}
+
+Position = ``count the words before you''. For length 3 you could list them:
+before \texttt{AAT} come only \texttt{AAC} and \texttt{AAG}, so its number
+is $10 + 2 + 1 = 13$. But length 62 has over
+$10^{33}$ words --- no listing, obviously.
+
+The trick is to count \emph{by prefixes}, like a dictionary counting
+``words starting with \texttt{AA}''. Fix a first chunk, ask how many honest
+rotation-beating words start with it, and add those counts up as you walk
+down the word letter by letter. Counting with a fixed prefix is itself a
+counting job of the same flavour as Part~I (M\"obius add--subtract over
+periods), with one extra ingredient: a dynamic program that counts how many
+strings have \emph{every tail} bigger than a given bound. That is the
+algorithm of Sawada and Williams (2017, building on
+Kociumaka--Radoszewski--Rytter): it answers ``how many before \emph{this
+exact word}?'' in milliseconds at length 62, from the letters alone. The
+graduate document states the identity and the proof credits precisely; the
+code ports it line-for-line and then \emph{checks it against a brute-force
+list} for every single bound word up to length 7 (all
+$4 + 16 + \cdots + 16\,384 = 21\,844$ of them ---
+the list fits on a laptop at that size, and if the clever count matches the
+honest list everywhere it can be checked, you have every reason to trust it
+where you can't list).
+
+\section*{Part VI --- Why the numbers stay tiny, and can't get tinier}
+
+Writing the number in the compact ``varint'' style (1 byte for numbers
+under 128, 2 bytes under 16\,384, \ldots):
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+spinner length $n$ & 1--4 & 5--8 & 9--12 & 13--16 & 62 \\
+\midrule
+number takes & 1 byte & 2 bytes & 3 bytes & 4--5 bytes & 17 bytes \\
+writing the letters & $n$ bytes & & & & 62 bytes \\
+packing the letters in 2 bits & 1 byte & 2 & 3 & 4 & 16 bytes \\
+\bottomrule
+\end{tabular}
+\end{center}
+For length 62 the number costs 17 bytes where the letters need 62 --- and
+you cannot do much better: just \emph{distinguishing} the
+$\approx 4^n/(2n)$ spinners of length $n$ needs $\log_2$ of that many
+bits, about $2n - \log_2(2n)$, and the numbers use about $2n - \log_2 n +
+1.4$. We are within a bit and a half of a rule that is forced by sheer
+counting.
+
+\section*{Part VII --- What the computer checked}
+
+\begin{itemize}
+\item Every disc up to length 8: all $4^8 = 65\,536$ strings, all their
+      numbers --- distinct spinners, distinct numbers, and the number of
+      distinct spinners equals the closed-form $B(n)$ of Part~I.
+\item The name rule (two discs share a name exactly when one is a spin or
+      flip of the other) checked over \emph{every} string up to length 9.
+\item Spinning and flipping: every rotation and mirror-rotation of every
+      disc up to length 7 mints the same number, plus random discs at
+      lengths 12, 18, 24, 61 and 62 (124 encounter forms for a
+      length-62 disc).
+\item The clever counting matches the brute-force list for every bound word
+      up to length 7; the walk-from-number decoding comes back exactly for
+      every slot of the first dictionaries and every name up to length 8.
+\item The real test: scanning human genome GRCh38 found 138\,660 distinct
+      spinner patterns, all with distinct numbers, and the tract counts on
+      the numbers add back up to the 746\,346\,767 repeats found, to the
+      unit.
+\end{itemize}
+
+\begin{center}
+\fcolorbox{black}{soft}{\parbox{0.93\textwidth}{\textbf{The one-line
+summary.} Name the disc (smallest reading, smaller mirror wins); the number
+is the name's dictionary position after all shorter dictionaries. Two
+people, two genomes, two labs, zero phone calls --- and the same disc can
+land on the same number every single time, because the number is a fact
+about the shape.}}
+\end{center}
+
+\section*{Further reading}
+The formal statements and proofs: \texttt{vector\_ids\_injectivity\_formal.tex}
+(this directory). The counting formula for $B(n)$ proved step-by-step:
+\texttt{counting\_spinners\_expository.tex}. The papers behind the clever
+counting: J.~Sawada and A.~Williams, \emph{Practical algorithms to rank
+necklaces, Lyndon words, and de Bruijn sequences}, J.\ Discrete Algorithms
+43 (2017) 95--110; T.~Kociumaka, J.~Radoszewski and W.~Rytter,
+\emph{Efficient ranking of Lyndon words\ldots}, SIAM J.\ Discrete Math.\
+30 (2016) 2027--2046.
+
+\end{document}

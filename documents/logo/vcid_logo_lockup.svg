@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- vcid logo lockup: the twin-bead ring + wordmark.
+     Solid ring  = the stored canonical reading; its three beads spell CAG
+                   clockwise from the top (base colours: C blue, A green,
+                   G amber; T red appears on the twin).
+     Dashed ring = the paired reverse reading, tilted away: its beads are
+                   foreshortened onto the near rim (C, T, G counter-clockwise).
+     Wordmark    = lowercase mono "vc" + hand-drawn dotless i whose dot is a
+                   single amber bead + "d".
+     Geometry is exact: solid ring centre (172,170) r=128, beads at 270/30/150 deg;
+     dashed ring centre (196,170) r=118, beads at 110/90/70 deg (inside-left rim). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 340" width="680" height="340">
+  <!-- back ring first: it passes behind the solid ring -->
+  <circle cx="196" cy="170" r="118" fill="none" stroke="#8a8f98" stroke-width="7"
+          stroke-dasharray="2 16" stroke-linecap="round"/>
+  <!-- solid ring: drawn on top, reads as the front reading -->
+  <circle cx="172" cy="170" r="128" fill="none" stroke="#1d2126" stroke-width="9"/>
+
+  <!-- twin beads: fully inside the solid ring's hole (disk reaches 121 px
+       from the solid centre at most, band starts at 123.5 px), so they
+       never cut the front ring; they hug the near rim like foreshortening -->
+  <circle cx="128.3" cy="73.4"  r="15" fill="#2f6fb2"/>  <!-- C -->
+  <circle cx="78"    cy="170"   r="15" fill="#c94f44"/>  <!-- T -->
+  <circle cx="128.3" cy="266.6" r="15" fill="#e0a526"/>  <!-- G -->
+
+  <!-- CAG beads on the solid ring, clockwise from top -->
+  <circle cx="172"    cy="42"    r="23" fill="#2f6fb2"/>  <!-- C -->
+  <circle cx="282.9"  cy="234"   r="23" fill="#3a9d5d"/>  <!-- A -->
+  <circle cx="61.1"   cy="234"   r="23" fill="#e0a526"/>  <!-- G -->
+
+  <!-- wordmark: DejaVu Sans Mono advance ~= 0.602 em -->
+  <g font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="128" fill="#1d2126">
+    <text x="352" y="228">vc</text>
+    <rect x="516" y="156" width="11" height="72" rx="5.5"/>
+    <circle cx="521.5" cy="137" r="13" fill="#e0a526"/>
+    <text x="538" y="228">d</text>
+  </g>
+</svg>

@@ -1,0 +1,310 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{verbatim}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[colorlinks=true,linkcolor=blue!55!black]{hyperref}
+
+\tikzset{
+  box/.style={draw=black!60, rounded corners=2pt, align=center,
+              inner sep=6pt, font=\small},
+  file/.style={draw=black!60, align=center, inner sep=5pt,
+               font=\small\ttfamily},
+  arr/.style={-{Latex[length=2.2mm]}, thick, black!65},
+}
+
+\title{\bfseries \texttt{vcid}: high-level architecture and usage\\
+\large deterministic tandem-repeat discovery, ids, and annotation joins}
+\author{\texttt{repeats\_2025} project --- software reference 2026-12-08\\
+\small source: \texttt{/workspace/repeats/vcid/} (Rust, std-only)}
+\date{8 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\texttt{vcid} is a single Rust binary that (i) finds every maximal
+tandem-repeat tract of exact minimal period $n \le 62$ in a genome,
+(ii) names each distinct repeat pattern with a deterministic
+\texttt{id} that is a pure function of the pattern (Sawada--Williams
+rank over canonical Lyndon words; bijectivity proved and
+machine-verified to $n \le 9$), and (iii) joins the tract table against
+BED annotation with a bedtools-validated classifier, streaming, in one
+pass. This document describes the module map, the on-disk data
+contracts, the CLI with real commands and timings from the GRCh38.p14
+run, the determinism guarantees the project is built around, and where
+the extension points deliberately are not.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================
+\section{The whole system in one picture}
+
+\begin{figure}[htbp]\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=9mm and 13mm]
+  \node[file] (fa) {genome.fa.gz};
+  \node[file, below=of fa] (gtf) {annotation.gtf.gz};
+  \node[box, right=of fa] (disc) {\texttt{--discover}\\\small streaming
+    periodic scan};
+  \node[box, below=of disc] (g2b) {\texttt{--gtf2bed} \texttt{--derive}\\
+    \small feature + derived classes};
+  \node[box, below right=8mm and 13mm of g2b] (ix)
+    {\texttt{--intersect}\\ \small cube / annotate / pairs};
+  \node[file, right=of disc] (tb) {tracts.bed.gz\\ \tiny 9 cols};
+  \node[file, below=of tb] (fb) {features.bed.gz\\ derived.bed.gz};
+  \node[file, below right=8mm and 13mm of fb] (cb) {cube.csv.gz\\
+    annotate.bed.gz\\ pairs.bed.gz};
+  \node[box, above=10mm of disc] (core) {deterministic core\\
+    \small canonical $\to$ rank $\to$ \texttt{id}};
+  \draw[arr] (fa) -- (disc);
+  \draw[arr] (gtf) -- (g2b);
+  \draw[arr] (disc) -- (tb);
+  \draw[arr] (g2b) -- (fb);
+  \draw[arr] (tb.south) |- (ix.west);
+  \draw[arr] (fb.north) |- (ix.west);
+  \draw[arr] (ix) -- (cb);
+  \draw[arr] (core.south) -- (disc.north);
+\end{tikzpicture}}
+\caption{Three stages, three contract boundaries. The deterministic
+core (canonicalisation, ranking, ids) is consulted only by
+\texttt{--discover}; annotation stages never see or mutate \texttt{id}s
+beyond copying them. Every arrow is a plain text file, gzipped with the
+project's own byte-identical writer.}
+\end{figure}
+
+%=====================================================================
+\section{Design invariants}
+
+\begin{enumerate}
+\item \textbf{Determinism (Protocol B).} Output is byte-identical for
+the same input at any thread count; dependencies are never allowed onto
+a deterministic path. \texttt{id} is a pure function of the vector ---
+same word, same id, in every genome, run and order. (Bijectivity: see
+the companion proof documents.)
+\item \textbf{Standard library only.} No third-party crates. gzip
+read/write, argument parsing, and parallelism (via the platform
+\texttt{pigz} for \emph{inputs} only) stay outside the deterministic
+path or are reimplemented (\texttt{gzio} writes bit-exact DEFLATE with
+a hand-built deflate engine).
+\item \textbf{Streaming, bounded memory.} Genome scan, cube and
+annotate all run in constant memory with respect to genome size
+(per-chromosome sorted-merge or indexed probe); the GRCh38 passes run
+inside a 5\,GiB cgroup on one core.
+\item \textbf{Chromosomes only.} The scanner accepts contigs present in
+the \texttt{chromsizes} table built from the FASTA itself; the flag
+\texttt{--chromosomes-only} keeps alt, decoy and unplaced records out
+of every output.
+\item \textbf{Strand is information.} Never canonicalised: paired
+circular vectors model DNA tracts, single ones model RNA; hence
+\texttt{rna\_frame} $=$ xor(tract strand, feature strand) with
+\texttt{.} a legitimate third value.
+\item \textbf{Tract semantics.} Exact matches only; maximal tracts
+only; at least two repeat units --- enforced at the scanner, asserted
+in tests.
+\end{enumerate}
+
+%=====================================================================
+\section{Module map}
+
+\begin{center}
+\small
+\begin{tabular}{@{}p{2.6cm}p{11.4cm}@{}}
+\toprule
+\textbf{module} & \textbf{job} \\
+\midrule
+\texttt{main} & argument parsing; mode dispatch; central help routing
+and the exit-code contract (0 ok/help, 2 bad arguments with usage,
+1 unexpected I/O) \\
+\texttt{help} & static help surface: summary + per-mode usage; kept
+honest by a behavioural drift guard (every printed flag is fed to the
+real parser) \\
+\texttt{alphabet} & \texttt{ACGT} $\leftrightarrow$ 2-bit codes; IUPAC \\
+\texttt{canonical} & minimal rotation (Duval), reverse complement,
+orbit key $= \min(\lambda(w), \lambda(\iota w))$ --- the bracelet
+canonical form \\
+\texttt{lyndon} & Lyndon factorisation/representation primitives \\
+\texttt{rank} & Sawada--Williams necklace rank
+$= \frac{1}{n}\sum_{d\mid n} \mu(n/d)\,T(\alpha_{[1..d]})$ with DP $T$;
+\texttt{id} $= \mathrm{LB}(n) + \mathrm{rank} + 1$; varint codec \\
+\texttt{formula} & $P, L, M, B, A$ counts (M\"obius inversion);
+block-size ladder $\mathrm{LB}(n)$ \\
+\texttt{discover} & the periodic scan: Lempel--Ziv style candidate
+filter $\to$ exact minimal-period verification $\to$ per-vector
+aggregation; emits BED+ tracts \\
+\texttt{fasta} & streaming FASTA/gz reader, line-length agnostic \\
+\texttt{gzio} & byte-identical gzip reader/writer (stored+dynamic
+Huffman, hand-rolled) \\
+\texttt{gtf} & GTF parser $\to$ base feature BED (\texttt{--gtf2bed}) \\
+\texttt{derive} & derived feature classes (intron, promoter $\pm$2 kb,
+splice region, telomere cap, intergenic from \texttt{chromsizes} gap
+fill, ...) \\
+\texttt{chrtable} & chromsizes table, chromosome-only filter \\
+\texttt{intersect} & feature index (per-chrom sorted intervals, binary
+probe) or period-major sorted merge; emits cube / annotate / pairs \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A companion crate, \texttt{paired\_vectors}, holds the original v1
+brute-force enumerations that oracle-checked the closed forms; it is
+kept for regression provenance, not used at runtime.
+
+%=====================================================================
+\section{On-disk data contracts}
+
+\textbf{Tract table} (\texttt{*.bed.gz}, 9 columns, tab-separated):
+\begin{verbatim}
+chrom  start  end  id  score  strand  period  copies  offset
+\end{verbatim}
+0-based half-open BED6+3; \texttt{id} the deterministic id of the
+canonical vector (decodable with \texttt{vcid --decode});
+\texttt{copies} the repeat count of this tract ($\ge 2$);
+\texttt{offset} the rotation of the encounter word; \texttt{strand}
+says which DNA strand spells the canonical word.
+
+\textbf{Feature tables} (BED6+: \texttt{chrom start end name score
+strand} + class/attributes), split into a base table (gene, exon, CDS,
+\ldots, 2\,752\,601 rows for GENCODE v50) and a derived table
+(10 classes, 3\,785\,127 rows), joined to annotation semantics by name.
+
+\textbf{Cube} (\texttt{*.csv.gz}): one row per occupied cell of
+(period, feature, biotype, relation, rna\_frame), plus a chrom
+dimension under \texttt{--by-chrom}; value column \texttt{n\_tracts}
+counts \emph{distinct} tracts in the cell.
+
+\textbf{Annotate} (\texttt{*.bed.gz}): one row per input tract, row-
+for-row joinable: the tract's columns verbatim, then six computed
+columns --- \texttt{match\_any\_mask} / \texttt{match\_in\_mask}
+(16-hex-digit masks over the 19 classes: any-overlap / contained),
+\texttt{match\_count} (matched feature \emph{pairs}),
+\texttt{tx\_same} / \texttt{tx\_opp}, and an \texttt{exemplar}
+name; 5.29\,GB for GRCh38.
+
+\textbf{Pairs} mode (\texttt{--pairs}; 15 columns) writes explicit
+tract$\times$feature overlap rows with a relation column
+(``\texttt{contained}'', ``\texttt{contains}'' or ``\texttt{partial}'').
+Opt-in only: on GRCh38 the output is $\sim$1.25 billion rows
+($\sim$121\,GB), so it is deliberately never run by default.
+
+All three relation kinds were validated against bedtools v2.31.1 to
+byte-identity on chromosome 21 (all strata; 131\,650\,013 pairs).
+
+%=====================================================================
+\section{Usage: the GRCh38 run, verbatim}
+
+\begin{verbatim}
+# 0. sanity + counts ----------------------------------------------
+vcid --self-test            # spot checks; suite (86) via cargo test
+vcid --sizes                # n, B(n), max-id bits, byte-cost ladder
+
+# 1. tract scan: 327 s on GRCh38.p14 ------------------------------
+vcid --discover GRCh38.p14.genome.fa.gz \
+     --chromosomes-only --nmax 62 --gz \
+     --out-prefix out/grch38_gz
+#   -> out/grch38_gz_tracts.bed.gz   (746,346,767 rows + header)
+#   --no-bed streams per-vector totals instead (constant memory demo)
+
+# 2. annotation tables: 6.6 s + 26 s ------------------------------
+vcid --chromsizes GRCh38.p14.genome.fa.gz > chromsizes.tsv
+vcid --gtf2bed gencode.v50.annotation.gtf.gz --derive \
+     --chromsizes chromsizes.tsv --out-prefix out/gencode50
+#   -> out/gencode50_features.bed.gz  +  out/gencode50_derived.bed.gz
+
+# 3. join: cube + per-tract mask, one pass, 13 m 11 s -------------
+vcid --intersect out/grch38_gz_tracts.bed.gz \
+     --features out/gencode50_features.bed.gz \
+     --features out/gencode50_derived.bed.gz \
+     --cube --annotate --by-chrom
+#   tract-side filters (apply to every mode): --tract-period n
+#     --tract-id <class-id|any encounter form> --tract-rna-id <word>
+#     --tract-min-k/--tract-max-k (copies) --tract-min-len/
+#     --tract-max-len (bp span) --tract-region chrom:start-end
+#   pair-level filters (cube + pairs only): --feat-class <cls>
+#     --feat-biotype <t> --feat-strand +|-|. --relation
+#     {contained|contains|partial} --rna-frame same|opp|na
+#   (flat pre-rename names --id/--feature/... were retired 2026-12-08)
+
+# 3b. biotype census (discovery for --feat-biotype; == awk oracle) --
+vcid --biotypes out/gencode50_features.bed.gz [--feat-class <cls>]
+
+# 4. ids are queryable in isolation -------------------------------
+$ vcid --id TTAGGG
+  word:  TTAGGG  canonical AACCCT  id 359  varint 2 B
+$ vcid --id AACCCT                  # same canonical word, same id
+$ vcid --decode 359
+  id 359 -> Vec1 AACCCT (n = 6)
+$ vcid --id CTT                     # rc-rotations share ids
+  word:  CTT  canonical AAG  id 12  varint 1 B
+$ vcid --table 6              # full catalogue of classes up to n=6
+$ vcid --mint                 # determinism demo: every encounter form
+                              # (genome A/B rotation, revcomp, n=24+
+                              # long words) mints the identical id
+\end{verbatim}
+
+Performance envelope actually measured \emph{in a 1-core, 5\,GiB
+cgroup}: scan 2.94\,Gb/327\,s; join pass 746\,M tracts $\times$
+6.54\,M features in 791\,s (index build 73\,s). There is no swap, no
+temporary file, and the output is md5-reproducible.
+
+%=====================================================================
+\section{Where the mathematics sits}
+
+\begin{center}
+\begin{tabular}{@{}p{4.4cm}p{9.6cm}@{}}
+\toprule
+\textbf{question} & \textbf{answer, and where it is enforced} \\
+\midrule
+what is a repeat class? & bracelet of a primitive word under
+dihedral action ($\rho$, $\iota$); \texttt{canonical.rs}, tests \\
+what is the id? & block $= \mathrm{LB}(n)$, offset $=$ Lyndon rank of
+the orbit key; \texttt{rank.rs}; bijection proved in
+\texttt{documents/} + exhaustive tests $n \le 9$ \\
+how many classes are there? & $B(n)$ via M\"obius; \texttt{formula.rs},
+cross-checked against OEIS and brute force \\
+is the join right? & bedtools oracle, byte-identical, chr21 all strata;
+cube re-run md5-identical \\
+is gzip portable? & \texttt{gzio} output verified byte-exact
+end-to-end against \texttt{pigz}/\texttt{gunzip} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=====================================================================
+\section{Extension points --- and closed doors}
+
+\textbf{Open (planned, not started):}
+\texttt{PLANS/}\allowbreak\texttt{embedded-gzip-windows.md} --- pure-Rust
+decompression for gzipped input so Windows users need no \texttt{pigz}
+(queued; do not auto-start).
+\texttt{PLANS/}\allowbreak\texttt{bed12-}\allowbreak\texttt{nested-tracks.md}
+--- BED12 nested
+block track for viewer presentation (\textbf{shelved} by the user, 2026-12-06:
+keep as reference, do not implement).
+
+\textbf{Closed by decision:} an explicit remainder / re-periodisability
+column (rejected by the user --- do not add); non-chromosome records
+in any output; canonicalised strand anywhere on the RNA path; third-party
+crates on deterministic paths; back-compat aliases for the pre-rename
+flat flag names (the namespace tiering \texttt{--tract-*} /
+\texttt{--feat-*} replaced them 2026-12-08 by user decision --- do not
+re-introduce dual vocabulary).
+
+\section{File inventory of a typical project root}
+\begin{verbatim}
+vcid/src/*.rs            engine (15 modules, above)
+vcid/tests               shipped alongside unit tests: oracle fixtures
+vcid/out/                tract gz, cube, annotate, feature tables, awk aggregates
+vcid/PLANS/              deferred + shelved plans (markdown, status-stamped)
+genomes/                 reference FASTA (gz), GTF, chromsizes
+analysis/cube_bio/       R (ggplot2) figures, CSV extracts, REPORT.md
+documents/               proof PDFs, results report, this architecture doc
+\end{verbatim}
+
+\end{document}

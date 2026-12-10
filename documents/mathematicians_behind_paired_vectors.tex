@@ -1,0 +1,363 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyvrb}
+\usepackage[colorlinks=true,linkcolor=blue!55!black]{hyperref}
+\usepackage{mdframed}
+
+\definecolor{rolebg}{gray}{0.95}
+\newmdenv[backgroundcolor=rolebg, linecolor=black!25, roundcorner=3pt,
+          skipabove=6pt, skipbelow=6pt, leftmargin=0pt, rightmargin=0pt]{role}
+
+\title{\bfseries The people behind the vectors\\
+\large brief lives of the mathematicians whose work underlies\\
+paired circular vectors and their deterministic ids}
+\author{\texttt{repeats\_2025} project --- companion note, 8 Dec 2026\\
+\small companion to \texttt{vector\_ids\_injectivity\_formal.pdf} and\\
+\texttt{spinner\_id\_numbers\_expository.pdf}}
+\date{8 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The vector-id machine of this project is four sentences of
+mathematics: a repeat word $w$ is quotiented by rotation and reversal
+into a \emph{bracelet}; the bracelet's canonical representative is a
+\emph{Lyndon word}; the id is a \emph{rank} of that representative
+among the Lyndon words of length $n$, offset by a cumulative block
+size $\mathrm{LB}(n)$; and the number of classes at each $n$ comes
+from \emph{M\"obius inversion} over the dihedral count of
+\emph{P\'olya--Burnside} theory. Six papers and a century and a half
+of authors stand behind those four sentences. This note tells, briefly
+and truthfully, whose lives they were --- and what exactly each of
+them contributes to \texttt{vcid}. Biographical facts are drawn from
+the MacTutor archive, obituaries, and the original papers (noted
+inline); the ``role here'' panels are ours.
+\end{abstract}
+
+\tableofcontents
+
+%=====================================================================
+\section{August Ferdinand M\"obius (1790--1868)}
+
+M\"obius was born in Ro\ss{}wein in Saxony, the only child of a
+dancing master who died when August was three; his mother traced her
+lineage to Martin Luther. Educated at the old Landesschule
+Pforta and then at Leipzig --- where, to his family's dismay, he
+abandoned law for mathematics after one term --- he absorbed astronomy
+from Gauss in Göttingen and mathematics from Pfaff in Halle, the two
+pillars of German mathematical astronomy. He spent the rest of his
+life at Leipzig as astronomer and mathematician: the
+\emph{Barycentrischer Calcul} (1827) made him a founder of affine and
+projective geometry (homogeneous coordinates appear in it), the
+\emph{Lehrbuch der Statik} (1837) opened line-geometry, and the
+one-sided band he discovered in 1858 --- independently of Listing, who
+published first, while M\"obius's memoir saw print only in 1865 ---
+became topology's favourite emblem. The piece this project actually
+runs on is quieter: a nineteen-page 1831 memoir ``\"Uber eine
+besondere Art von Umkehrung der Reihen'' (\emph{on a certain kind of
+inversion of series}), which introduced what we call the M\"obius
+function $\mu$ and its inversion formula.
+
+\begin{role}\textbf{Role here.} Every closed-form count in
+\texttt{formula.rs} --- primitive words, necklaces $L(n)$, bracelets
+$B(n)$ --- is an application of M\"obius inversion to a divisibility
+relation between ``all words'' and ``words of exact period.'' The
+block boundaries $\mathrm{LB}(n)$ that make ids order-by-length are
+prefix sums of $B(n)$. One 1831 identity silently indexes every tract
+in the genome scan.\end{role}
+
+%=====================================================================
+\section{William Burnside (1852--1927)}
+
+Burnside was orphaned by the age of six and went to school at Christ's
+Hospital, the charity school of sixteenth-century London; on a
+Cambridge scholarship he entered St John's, then transferred to
+Pembroke for one reason: Pembroke's first eight was makeable, St
+John's was not. The transfer accidentally placed him in an applied
+mathematics college, and for twenty years he was a hydrodynamician ---
+second wrangler (1875), first Smith's prizeman, lecturer, then from
+1885 professor at the Royal Naval College, Greenwich. Around 1893 his
+interest swung wholly to the new abstract group theory, and his
+\emph{Theory of Groups of Finite Order} (1897; second edition 1911)
+was the first textbook of the subject in English. He wrote its
+introduction apologising for a topic that had ``attracted but little
+attention in this country,'' and his 1908 presidential address to the
+London Mathematical Society --- of which he had been president
+1906--08, after the De Morgan Medal in 1899 and election as FRS in
+1893 --- took as its very subject why the English ignored group
+theory. His $p^aq^b$ solvability theorem (1904) and his 1902 question
+on groups of bounded exponent (the Burnside problem, whose partial
+solution earned Zelmanov a Fields Medal in 1994) made him the centre
+of the field; he published around 150 papers and, in his last years,
+turned again to probability, leaving a book published after his death
+in 1927.
+
+\begin{role}\textbf{Role here.} Counting colourings of an object up to
+its symmetry group is the ``Burnside lemma'' --- orbit counting under
+a group action. The orbit key of a word, $\min(\lambda(w),
+\lambda(\iota w))$, is exactly the choice of canonical representative
+of an orbit of the dihedral group $D_n$ (rotations and reversal)
+acting on $k^n$ colourings; the class count $B(n)$ is the orbit count
+that Burnside's machinery computes.\end{role}
+
+\begin{center}\small\itshape
+A note on the name: the orbit-counting formula attached to Burnside
+was used by him without priority claims; it appears in Cayley's work
+earlier and was deployed with full systematic power by P\'olya
+(1937), below. Names in mathematics are rarely where the theorem
+is.\end{center}
+
+%=====================================================================
+\section{George P\'olya (1887--1985)}
+
+P\'olya was born in Budapest into a Jewish family recently converted
+to Catholicism, took his PhD under Lip\'ot Fej\'er in 1912, and spent
+the intellectually forming quarter-century 1914--1940 at the ETH
+Z\"urich --- through the years when von Neumann and Wigner, fellow
+Budapest Jews, passed through the same corridors, the trio later
+mythologised (with others) as ``the Martians.'' Fleeing Europe in
+1940 he landed, after Brown and Smith colleges, at Stanford, where he
+remained until his death at 97 in 1985. His range was encyclopedic
+(probability, analysis, number theory, geometry, combinatorics ---
+and the two problem-books with Szeg\H{o} that educated most of the
+twentieth century's analysts), but two pieces matter here. In 1937
+Acta Mathematica published \emph{Kombinatorische
+Anzahlbestimmungen f\"ur Gruppen, Graphen und chemische Verbindungen}
+--- born, typically for P\'olya, from a concrete question about
+counting chemical isomers --- whose ``enumeration theorem'' turned
+Burnside's orbit count into a generating-function calculus
+(cycle-index polynomials) and founded enumerative combinatorics of
+symmetry classes. Decades later he wrote the book
+\emph{How to Solve It} (1945), rejected by several publishers before
+selling over a million copies in seventeen languages, and became the
+century's most influential teacher of mathematical problem solving.
+
+\begin{role}\textbf{Role here.} The cycle-index form of the Burnside
+count is what makes $B(n)$ a closed, efficiently computable
+expression: averaging $\prod$ cycle contributions over the dihedral
+group's elements gives the bracelet counts of
+\texttt{formula.rs} directly --- and de Bruijn (below) later
+generalised the theorem exactly along the lines this project
+uses.\end{role}
+
+%=====================================================================
+\section{Nicolaas Govert (``Dick'') de Bruijn (1918--2012)}
+
+De Bruijn was born in The Hague, a war-interrupted undergraduate at
+Leiden, and got through the occupation as a teenage assistant at
+Delft and then (from 1944) at Philips Research in Eindhoven --- where,
+in and around the landmark year 1946, he published the paper ``A
+combinatorial problem'' that created \emph{de Bruijn sequences}:
+cyclic words in which every length-$n$ block over a $k$-letter
+alphabet occurs exactly once, whose existence he proved by counting
+Eulerian circuits in what are now de Bruijn graphs. 1948 brought the
+famous de Bruijn--Erd\H{o}s theorem. He held chairs at Delft (1946),
+Amsterdam (1952) and from 1960 TU Eindhoven, and wrote the classic
+\emph{Asymptotic Methods in Analysis} (1958); his late work included
+the Dickman--de Bruijn function of smooth-number theory and, with an
+eye on machines, Automath --- one of the first proof-checking systems
+and the origin of ``de Bruijn indices'' used by every modern proof
+assistant. A mathematicus universalis, one of the last: number
+theory, analysis, combinatorics, logic, tilings, even models of human
+memory. In 1964 he published the generalisation of P\'olya's
+enumeration theorem that this project's own counts are instances of.
+
+\begin{role}\textbf{Role here.} De Bruijn sits at three joints. His
+1964 generalisation extends P\'olya enumeration to precisely the kind
+of dihedral/coloured quotients the paired vectors form; the
+necklace--de Bruijn-sequence machinery (below, Fredricksen--Maiorana)
+runs on \emph{his} 1946 theorem; and his graphs are the natural home
+of the periodicity questions the scanner answers base-by-base ---
+a tract of period $n$ is a closed walk of length $n$ in the ACGT
+de Bruijn graph.\end{role}
+
+%=====================================================================
+\section{Roger Conant Lyndon (1917--1988)}
+
+Lyndon was born in Calais, Maine, son of a Unitarian minister, and
+lost his mother at two; the family's itinerancy left his schooling
+split across several towns. He entered Harvard intending to become a
+writer, discovered that literature cost him long hours while
+mathematics came easily, and graduated in 1939 --- then, at 22, took a
+bank job in Albuquerque before returning to Harvard, teaching
+navigation in the war years under the V-12 programme, and taking his
+PhD in 1946 under Saunders Mac Lane on the cohomology of group
+extensions: an early landmark of spectral-sequence thinking, and
+unusually, his first published paper was not that but a 1947
+description of the captured German \emph{Zuse} computer found hidden
+in a Bavarian cellar. Princeton (1948--53, where Fox's knot course and
+Reidemeister turned him to combinatorial group theory) and then the
+University of Michigan for the rest of his career, where among his
+doctoral students were Kenneth Appel (of four-colour fame) and Joseph
+Kruskal. He was, by Appel's recollection, a mathematician of broad
+and deep ideas who insisted his work was all ``combinatorial in
+nature'' --- and the books \emph{Notes on Logic} (1966),
+\emph{Combinatorial Group Theory} with Schupp (1976, the standard
+reference for fifty years) and \emph{Groups and Geometry} (1985) bear
+him out. Lyndon words --- words strictly smaller than all their
+nontrivial rotations --- appeared in his 1954 work on bases of free
+groups and free Lie algebras, together with the Chen--Fox--Lyndon
+factorisation (1958) showing every word decomposes uniquely into a
+nonincreasing product of them.
+
+\begin{role}\textbf{Role here.} The canonical representative of an
+encounter form is a Lyndon word: $\lambda(w)$ is the lexicographically
+least rotation, and a primitive word is aperiodic exactly when its
+least rotation is strictly minimal --- which is the theoretical basis
+for rejecting non-primitive words like \texttt{ACAC} at the CLI. The
+rank in $\mathrm{id}(w) = \mathrm{LB}(n) + \mathrm{rank}(\hat c) + 1$
+is a rank \emph{over Lyndon words}, and every ``encounter forms
+alias'' test in the crate is a restatement of rotation-minimality.
+The whole id scheme is Lyndon's 1954 object with 2017 machinery
+bolted on.\end{role}
+
+%=====================================================================
+\section{Jean-Pierre Duval (contemporary)}
+
+A French computer scientist who spent his career in academic Normandy
+(the 1988 paper below carries Rouen; he is long associated with the
+Caen laboratory community), Duval is the quiet algorithmist of this
+story: not an inventor of the objects but of the way to handle them
+at the speed of reading. His 1983 \emph{Factorizing words over an
+ordered alphabet} (J.\ Algorithms 4, 363--381) solved the
+Chen--Fox--Lyndon problem in \emph{linear time with constant extra
+workspace} --- an unglamorous scan that is, as it happens, also the
+standard way to compute the lexicographically least rotation of a
+word, hence the canonical form of a necklace. His 1988 follow-up,
+\emph{G\'en\'eration d'une section des classes de conjugaison et
+arbre des mots de Lyndon de longueur born\'ee} (Theoretical Computer
+Science 60, 255--283), generated necklaces and Lyndon words of
+bounded length lexicographically --- independently of, and in the
+same spirit as, the FKM line below --- and was shown only recently
+(Berstel--Pocchiola) to run at the same constant amortized time its
+rivals advertise. It is a peculiarity of this corner of combinatorics
+that the 1988 Duval algorithm and the 1978 FKM algorithm are close
+enough that papers still cite the pair as one idea discovered
+twice.
+
+\begin{role}\textbf{Role here.} \texttt{canonical.rs} computes
+minimal rotations via Duval's factorisation scan: Duval is the reason
+canonicalising a genome's millions of encounter forms costs one
+linear pass and no allocation, instead of $O(n^2)$ comparisons. The
+Duval scan is the workhorse under the id, executed for every
+tract.\end{role}
+
+%=====================================================================
+\section{Harold Fredricksen \& James A.\ Maiorana (with Ivan Kessler)}
+
+The FKM line of this literature is the least biographical and the
+most engineered. Fredricksen published a run of de Bruijn-cycle
+papers from 1970 (including the 1982 SIAM Review survey that
+organised the field) and, with Kessler, the binary necklace
+generation algorithm (Discrete Mathematics 61, 1986); Maiorana is
+also the M of the Maiorana--McFarland construction (1969) of
+cryptographically significant sequences. Their joint 1978 short
+paper, \emph{Necklaces of beads in $k$ colors and $k$-ary de Bruijn
+sequences} (Discrete Mathematics 23, 207--210), is the gem: list the
+Lyndon words of length dividing $n$ in lexicographic order,
+concatenate their aperiodic prefixes --- and you get the
+\emph{lexicographically least} de Bruijn sequence, the object
+Flye Sainte-Marie had counted in 1894 and de Bruijn had proved to
+exist in 1946. Ruskey, Savage and Wang (1992) proved the concatenation
+runs in constant amortized time; the algorithm is now simply the
+name FKM, one of the most-used constructions in combinatorial
+generation. The personal stories of these authors are largely absent
+from the public record --- a reminder that much of the machinery the
+world runs on was built by people the citation indexes forgot to
+photograph.
+
+\begin{role}\textbf{Role here.} FKM is why ``rank over Lyndon words
+in lexicographic order'' is a natural coordinate system at all: that
+order is the one whose generating algorithms are fast and whose
+prefix structure de Bruijn-sequence theorists spent thirty years
+understanding. When \texttt{rank.rs} walks the rank, it walks the
+same order FKM walks to emit its sequence.\end{role}
+
+%=====================================================================
+\section{Joe Sawada \& Aaron Williams (contemporary)}
+
+The two authors of the ranking paper this project's ids are built
+on are active computer scientists. Joe Sawada is professor in the
+School of Computer Science at the University of Guelph (Canada);
+Aaron Williams held faculty posts at Williams College and is now in
+the Science, Mathematics \& Computing program at Bard College at
+Simon's Rock. Between them they form the most productive current pair
+in combinatorial generation: fixed-density necklace Gray codes
+(2013), universal cycles, cool-lex order, shift-Gray codes, and the
+2017 \emph{Practical algorithms to rank necklaces, Lyndon words, and
+de Bruijn sequences} (Journal of Discrete Algorithms 43, 95--110)
+--- which is exactly what its title says: rank and unrank, in
+$O(n^2)$ time by elementary counting, with working C code in the
+appendix. That last clause --- \emph{practical} --- is the reason
+\texttt{vcid} can turn a canonical Lyndon word into an integer id
+directly, with no tables and no search. Their paper also posed the
+problem of ranking \emph{bracelets} (rotation \emph{and} reversal),
+which resisted until 2021, when Duncan Adamson, Argyrios Deligkas,
+Vladimir Gusev and Igor Potapov produced the first polynomial-time
+algorithm ($O(k^2 n^4)$), by decomposing the bracelet rank into a
+necklace rank plus two new ingredients they invented --- ranks over
+\emph{palindromic} and \emph{enclosing apalindromic} necklaces
+(arXiv:2104.04324).
+
+\begin{role}\textbf{Role here.} $\mathrm{rank}(\hat c)$ in the id
+formula is the Sawada--Williams ranking of the canonical orbit key
+over Lyndon words of length $n$. Protocol B --- byte-identical output
+at any thread count --- leans on the rank being a pure closed-form
+function of the word: no random access to a generation order, no
+global state. One designed-in dodge worth noting: this project does
+\emph{not} rank bracelets as such (the hard 2021 problem); it ranks
+\emph{necklaces} (Lyndon representatives) and quotients by reversal
+through the orbit key $\min(\lambda(w), \lambda(\iota w))$ ---
+so a bracelet is addressed by the necklace-rank of its canonical
+member, sidestepping the open problem entirely.\end{role}
+
+%=====================================================================
+\section{The chain, assembled}
+
+\begin{center}\small
+\begin{tabular}{@{}p{3.1cm}p{4.6cm}p{6.0cm}@{}}
+\toprule
+\textbf{person} & \textbf{object} & \textbf{use in \texttt{vcid}} \\
+\midrule
+M\"obius (1831) & inversion of divisor sums & closed forms $B(n)$;
+blocks $\mathrm{LB}(n)$ \\
+Burnside (1897) & orbit counting & class $=$ dihedral orbit;
+orbit-key semantics \\
+P\'olya (1937) & cycle-index enumeration & efficient $B(n)$;
+symmetry-class calculus \\
+de Bruijn (1946, 1964) & sequences \& generalised enumeration &
+necklace/de Bruijn world; extended enumeration \\
+Lyndon (1954) & rotation-minimal words & canonical representative;
+primitivity test \\
+Duval (1983) & linear-time factorisation scan & canonicalisation in
+one pass \\
+FKM (1978) & necklace concatenation & the lexicographic order the
+rank walks \\
+Sawada--Williams (2017) & practical ranking & $\mathrm{id}(w) =
+\mathrm{LB}(n) + \mathrm{rank}(\hat c) + 1$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The paired circular vector of the title is the dihedral
+orbit itself: two circular vectors, one read forwards and one read
+backwards, are one \emph{thing}, and the mathematics above is a
+century-and-a-half of tools for naming things of that kind --- a
+phrase P\'olya would have recognised instantly --- applied at scale
+to a genome.
+
+\vspace{6pt}
+\begin{center}\footnotesize\itshape
+Sources: MacTutor biographies (Lyndon, Burnside, P\'olya, M\"obius,
+de Bruijn); original papers cited inline; de Bruijn dates per
+Moree (Indagationes Mathematicae 24, 2013) and Verhoeff (Bridges 2025)
+--- note that he lived to 93, 1918--2012. Personal facts not found in
+the public record (e.g. Fredricksen's and Maiorana's biographies) are
+reported as absent rather than invented.\end{center}
+
+\end{document}

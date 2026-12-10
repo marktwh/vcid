@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- vcid logo mark (icon/favicon variant): the twin-bead ring alone. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="29 11 298 298" width="298" height="298">
+  <circle cx="196" cy="170" r="118" fill="none" stroke="#8a8f98" stroke-width="7"
+          stroke-dasharray="2 16" stroke-linecap="round"/>
+  <circle cx="172" cy="170" r="128" fill="none" stroke="#1d2126" stroke-width="9"/>
+  <circle cx="128.3" cy="73.4"  r="15" fill="#2f6fb2"/>
+  <circle cx="78"    cy="170"   r="15" fill="#c94f44"/>
+  <circle cx="128.3" cy="266.6" r="15" fill="#e0a526"/>
+  <circle cx="172"    cy="42"    r="23" fill="#2f6fb2"/>
+  <circle cx="282.9"  cy="234"   r="23" fill="#3a9d5d"/>
+  <circle cx="61.1"   cy="234"   r="23" fill="#e0a526"/>
+</svg>

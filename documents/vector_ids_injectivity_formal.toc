@@ -1,0 +1,10 @@
+\contentsline {section}{\numberline {1}Setup: words, the group, and the counting theorem}{2}{section.1}%
+\contentsline {section}{\numberline {2}Canonical representatives of the orbits}{3}{section.2}%
+\contentsline {section}{\numberline {3}The rank is a strict order-embedding}{4}{section.3}%
+\contentsline {section}{\numberline {4}Computing the rank without generating anything}{5}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Necklaces and the normalisation step}{5}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}The Sawada--Williams identity}{5}{subsection.4.2}%
+\contentsline {section}{\numberline {5}Identifiers: construction and the main theorem}{6}{section.5}%
+\contentsline {section}{\numberline {6}Byte economy}{7}{section.6}%
+\contentsline {section}{\numberline {7}Machine verification ledger}{7}{section.7}%
+\contentsline {section}{\numberline {8}Relation to prior work}{8}{section.8}%
