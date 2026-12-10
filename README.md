@@ -1,3 +1,5 @@
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25032507.svg)](https://doi.org/10.5281/zenodo.25032507)
+
 # vcid — deterministic ids for canonical paired repeat vectors
 
 This crate solves one problem: **the id of a Vec1 must be a pure
