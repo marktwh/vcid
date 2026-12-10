@@ -119,8 +119,9 @@ cargo run --release -- --discover <fasta[.gz]> [--gap K] [--nmax N]
                                        # grow a library by scanning with
                                        # increasing n; stop after K
                                        # consecutive empty periods; .gz
-                                       # input streams through pigz/gzip
-                                       # (--gz gzips the BED the same way)
+                                       # input decompressed in-process
+                                       # (--gz gzips the BED the same
+                                       # way, parallel embedded members)
 cargo run --release -- --gtf2bed <gtf[.gz]> [--out-prefix P]
                                        # GENCODE-style GTF → ONE deduped
                                        # typed feature BED+ (always gzip:
@@ -230,13 +231,18 @@ The loop stops after `--gap` consecutive empty periods (default 3) or
 at `--nmax` (default 62, the u128 block ceiling) and always reports
 WHICH fired. Outputs: `<P>_library.csv` (`id,n,Vec1`, sorted by id)
 and `<P>_tracts.bed` (typed BED+, see below; `--gz` writes
-`<P>_tracts.bed.gz`). FASTA inputs ending in `.gz` are streamed
-through the compressor child (`gzio.rs`: `pigz` when present, else
-`gzip`, override with `VCID_GZIP`) — no temp file, and the child's
-exit status is propagated, so a corrupt/truncated gz can never pass
-as a silently short genome. `--chromosomes-only` keeps only true
-chromosomes (`chr1`–`chr22`, `chrX`, `chrY`, `chrM`), rejecting ALT
-contigs, patch scaffolds, unplaced records and chrEBV.
+`<P>_tracts.bed.gz`). FASTA inputs ending in `.gz` are decompressed
+in-process (`gzio.rs`: embedded `flate2`/miniz_oxide, multi-member
+aware; `MultiGzDecoder`): the decoder surfaces truncation or a bad
+CRC32/ISIZE as a hard error with the file name, so a corrupt/truncated
+gz can never pass as a silently short genome. Writing `--gz` runs the
+embedded compressor on worker threads as a sequence of complete
+gzip members (RFC 1952 §2.2) — multithreaded, still standard `.gz`,
+and byte-for-byte a pure function of the input at any thread count.
+No child processes anywhere: the same binary works on a bare Windows
+box (`x86_64-pc-windows-gnu`, static CRT). `--chromosomes-only` keeps
+only true chromosomes (`chr1`–`chr22`, `chrX`, `chrY`, `chrM`),
+rejecting ALT contigs, patch scaffolds, unplaced records and chrEBV.
 
 Cost is one pass per period (~30 Mb scanned in 0.03 s per period on
 the test genome), so the stop rule optimises only the cheap tail —

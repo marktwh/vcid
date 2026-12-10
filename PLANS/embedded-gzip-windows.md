@@ -1,8 +1,11 @@
 # PLAN: embedded parallel gzip + Windows build for vcid
 
-**Status: NOT STARTED. Action only when the user asks.**
-Suggested trigger phrase (any session): *"please action the embedded-gzip-windows plan for vcid"*
-(see `/workspace/repeats/vcid/PLANS/` and `/workspace/repeats/AGENTS.md`).
+**Status: DONE (2026-12-09), executed in the isolated fork
+`/workspace/repeats/vcid-win/` — frozen `vcid` untouched at
+`2bb37ef` (verified `git status` clean at every checkpoint).**
+Fork commits: `7af7cd6` (gzip/Windows engine) + docs/tests close-out.
+Full evidence in `/workspace/repeats/AGENTS.md` (Dec 9c entry) and
+`vcid-win/out/grch38_win_run.log`.
 
 Estimated effort (agreed 2026-12-05): ~2 focused days full tier; ~1 day minimum shippable.
 
@@ -62,12 +65,39 @@ Estimated effort (agreed 2026-12-05): ~2 focused days full tier; ~1 day minimum 
 - Only if genome decompression ever stops being ~1% of runtime. Approach: writer emits a sidecar member-index (offsets+sizes) → reader spawns per-member decoders. Alternative without sidecar: scan deflate-stream boundaries (slower, no format change). Do NOT do intra-member parallelism (LZ77 back-references make it unsound).
 
 ## Acceptance checklist (define "done")
-- [ ] `cargo test` green, incl. all pre-existing 41 tests (adapted where they referenced spawn).
-- [ ] `rg 'Command::new' src/` → zero hits.
-- [ ] GRCh38 regression byte-identical vs `out/grch38_gz_*` references.
-- [ ] `gzip -t` passes on embedded-written gz.
-- [ ] Windows gnu target builds (and smoke-runs under wine if installed).
-- [ ] Compression throughput gate met on a multi-core run.
+- [x] `cargo test` green, incl. all pre-existing tests (suite is now
+      **95 passed / 0 failed**: 86 inherited + 8 gzio + 1 CRLF; the
+      "41" below predates the suite's growth — anchor
+      `bed_sink_gz_and_plain_are_byte_identical` passes).
+- [x] `rg 'Command::new' src/` → zero hits (the last one was a
+      test-only `gzip -dc` oracle in `intersect.rs`, replaced by the
+      embedded decoder; external-tool validation lives in the shell gate).
+- [x] GRCh38 regression byte-identical vs `out/grch38_gz_*` references
+      (decompressed tract stream AND library.csv; 746,346,767 tracts,
+      138,660 Vec1s). Also cross-checked old-binary vs new-binary run
+      streams: identical.
+- [x] `gzip -t` passes on embedded-written gz (and `pigz -t`).
+- [x] Windows gnu target builds: `vcid.exe` PE32+, crt-static, imports
+      only Windows system DLLs. (Wine not installed → runtime smoke
+      deferred; build gate met.)
+- [x] Compression throughput gate met: 90 MB/s vs 45 MB/s floor.
+      Context (same host): pigz default −p1 = 111 MB/s, −p16 = 1.3 GB/s
+      — embedded miniz_oxide is the honest cost of zero external
+      dependencies; end-to-end scan absorbs it (see below).
+- [x] Bonus: output is 2.5% SMALLER than the pigz reference (4,698,557,658 B
+      vs 4,818,971,593 B) — the "accept ~1–2% larger" fear inverted.
+- [x] End-to-end A/B, same host + same 16-core quota + same genome:
+      frozen vcid+pigz 5m35s real / 14m30s user; vcid-win embedded
+      5m39s real / 17m55s user. Wall clock equal; embedded spends
+      ~23% more CPU time, buys portability + 2.5% size.
+
+## Environment notes learned during execution
+- The container's distro rustc 1.85.1 ("built from a source tarball")
+  cannot link official rust-std rlibs (E0514 stable_crate_id mismatch)
+  → cross-builds use the rustup official 1.85.1 toolchain
+  (`$HOME/.cargo/bin/cargo`); see `.cargo/config.toml`.
+- `VCID_GZ_WORKERS` (new) forces the worker count — used by the
+  determinism test; compressed bytes verified identical at 1 vs 4.
 
 ## Key numbers to remember
 - GRCh38 gz genome: 937,406,637 B (in `genomes/`, uncompressed deleted on 2026-12-05 after byte-identity verification).

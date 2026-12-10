@@ -11,6 +11,11 @@
 # a bare Windows box with no Visual C++ / msys redist. This matters
 # exactly as much as dropping the gzip child process did: zero
 # external runtime dependencies.
+# NOTE on toolchains: the cross-build must use the rustup-provided
+# cargo/rustc ($HOME/.cargo/bin/cargo, official 1.85.1). This container
+# also has a distro rustc 1.85.1 ("built from a source tarball") whose
+# stable_crate_id differs from official builds — official rust-std
+# rlibs refuse to link under it (E0514). Host builds may use either.
 [target.x86_64-pc-windows-gnu]
 linker = "x86_64-w64-mingw32-gcc"
 rustflags = ["-C", "target-feature=+crt-static"]

@@ -66,7 +66,7 @@ modes
 
 exit codes: 0 ok/help; 2 bad arguments; 1 unexpected I/O.
 
-(.gz inputs need pigz on PATH; outputs are always gzip.)
+(.gz inputs and outputs are handled in-process; no external tools.)
 ";
 
 /// Detailed per-mode usage, shown by `<mode> --help` and re-printed

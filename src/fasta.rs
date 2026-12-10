@@ -205,4 +205,47 @@ mod tests {
         assert_eq!(names, ["chr1", "chr1#2", "chr1#3"]);
         std::fs::remove_file(p).ok();
     }
+
+    #[test]
+    fn crlf_fasta_parses_identically_plain_and_gz() {
+        // Phase 4 of PLANS/embedded-gzip-windows.md: Windows-produced
+        // FASTAs carry \r\n. parse_reader trims both line terminators,
+        // so a CRLF file must parse to EXACTLY the byte-equivalent LF
+        // result — on the plain path AND the embedded-gz path.
+        let crlf = ">chr1 desc\r\nACGt\r\nAAAA\r\n>chr2\r\nacgt\r\n";
+        let lf = ">chr1 desc\nACGt\nAAAA\n>chr2\nacgt\n";
+
+        let want = {
+            let p = write_tmp("crlf_ref", lf);
+            let c = parse_fasta(&p).unwrap();
+            std::fs::remove_file(p).ok();
+            c
+        };
+
+        // Plain path (.fa)
+        let p = write_tmp("crlf_plain", crlf);
+        let plain = parse_fasta(&p).unwrap();
+        std::fs::remove_file(p).ok();
+        assert_eq!(plain.len(), want.len());
+        for (a, b) in plain.iter().zip(&want) {
+            assert_eq!(a.name, b.name);
+            assert_eq!(a.seq, b.seq, "CRLF leaked into sequence bytes");
+        }
+
+        // Gz path (.fa.gz written by our own embedded writer)
+        let gp = std::env::temp_dir().join(format!("pv_fasta_crlf_gz_{}.fa.gz", std::process::id()));
+        {
+            use crate::gzio::GzWriter;
+            use std::io::Write;
+            let mut w = GzWriter::create(&gp).unwrap();
+            w.write_all(crlf.as_bytes()).unwrap();
+            w.finish().unwrap();
+        }
+        let gz = parse_fasta(&gp).unwrap();
+        std::fs::remove_file(&gp).ok();
+        for (a, b) in gz.iter().zip(&want) {
+            assert_eq!(a.name, b.name);
+            assert_eq!(a.seq, b.seq, "CRLF leaked through the gz path");
+        }
+    }
 }

@@ -625,7 +625,7 @@ fn discover(path: String, gap: usize, nmax: usize, prefix: String, no_bed: bool,
     }
     let total: usize = chroms.iter().map(|c| c.seq.len()).sum();
     // Output extension follows the --gz flag; the compressor is chosen
-    // inside BedSink (pigz when present, else gzip).
+    // inside BedSink (embedded parallel member gzip).
     let bed_ext = if gz { "bed.gz" } else { "bed" };
     println!(
         "discovering in {} sequence(s), {total} bases — gap rule: stop after {gap} consecutive empty periods (nmax {nmax}){}",
